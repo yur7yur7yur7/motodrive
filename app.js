@@ -101,7 +101,8 @@
       if (e.key === 'Escape' && mobileNav.classList.contains('is-open')) closeMobileNav();
     });
     window.addEventListener('resize', () => {
-      if (window.innerWidth > 880) closeMobileNav();
+      /* Бургер показывается до 1100px — до этого же порога меню и должно жить. */
+      if (window.innerWidth > 1100) closeMobileNav();
     });
   }
 
@@ -365,21 +366,100 @@
     f.addEventListener('blur', () => validateField(f));
   });
 
-  /* ---------- form: validation + 4 состояния + mini-dial countdown ---------- */
+  /* ---------- отправка заявки: реальный POST вместо имитации ---------- */
+  const getLeadConfig = () => (
+    window.WP_CONFIG && typeof window.WP_CONFIG === 'object' ? window.WP_CONFIG : {}
+  );
+
+  const sendLead = async (payload) => {
+    const cfg = getLeadConfig();
+    const endpoint = String(cfg.endpoint || '').trim();
+    if (!endpoint) {
+      const err = new Error('endpoint-not-configured');
+      err.code = 'no-endpoint';
+      throw err;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), Number(cfg.timeout) || 12000);
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      });
+      if (!res.ok) {
+        const err = new Error('bad-status');
+        err.code = 'http-' + res.status;
+        throw err;
+      }
+      return true;
+    } catch (err) {
+      if (err && err.name === 'AbortError' && !err.code) err.code = 'timeout';
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  /* Текст ошибки всегда даёт запасной способ связи — «Заявка принята» при
+     неудачной отправке показывать нельзя. */
+  const leadErrorMessage = (err) => {
+    const cfg = getLeadConfig();
+    const phone = cfg.phone || '+7 (981) 707-01-00';
+    const email = cfg.email || 'wheelpilots@yandex.ru';
+    const code = err && err.code;
+    if (code === 'no-endpoint') {
+      return `Заявка не отправлена: приём заявок на сайте пока не подключён. Позвоните нам — ${phone} — или напишите на ${email}.`;
+    }
+    if (code === 'timeout') {
+      return `Сервер не ответил вовремя, заявка не отправлена. Попробуйте ещё раз или позвоните нам: ${phone}.`;
+    }
+    return `Не удалось отправить заявку. Попробуйте ещё раз или позвоните нам: ${phone}.`;
+  };
+
+  /* ---------- form: валидация + отправка, состояния idle/ready/submitting/success/error ---------- */
   const form = document.querySelector('.order__form');
   if (form) {
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const btn = form.querySelector('button[type="submit"]');
-      const phone = form.querySelector('input[name="phone"]');
-      const name = form.querySelector('input[name="name"]');
-      const consent = form.querySelector('input[name="consent"]');
-      const offer = form.querySelector('input[name="offer"]');
-      const consentLabels = form.querySelectorAll('.consent');
+    const submitBtn = form.querySelector('[data-submit-btn]');
+    const submitLabel = form.querySelector('.order__submit-btn-label');
+    const checklist = form.querySelector('[data-submit-checklist]');
+    const hintItems = form.querySelectorAll('[data-need]');
+    const errorBox = form.querySelector('[data-form-error]');
+    const successTitle = form.querySelector('[data-success-title]');
+    const successText = form.querySelector('[data-success-text]');
+    const restartBtn = form.querySelector('[data-form-restart]');
+    const nameInput = form.querySelector('input[name="name"]');
+    const phoneInput = form.querySelector('input[name="phone"]');
+    const consentInput = form.querySelector('input[name="consent"]');
+    const offerInput = form.querySelector('input[name="offer"]');
+    const consentLabels = form.querySelectorAll('.consent');
+    const defaultLabel = submitLabel ? submitLabel.textContent.trim() : 'Отправить заявку';
 
-      /* Step 3: оба согласия */
-      const allConsents = [consent, offer].filter(Boolean);
-      const missing = allConsents.filter((c) => !c.checked);
+    const showError = (msg) => {
+      if (!errorBox) return;
+      errorBox.textContent = msg;
+      errorBox.hidden = false;
+    };
+    const hideError = () => {
+      if (!errorBox) return;
+      errorBox.textContent = '';
+      errorBox.hidden = true;
+    };
+    const clearFieldStates = () => {
+      form.querySelectorAll('.field').forEach((w) => {
+        w.classList.remove('field--error', 'field--valid');
+      });
+      consentLabels.forEach((l) => l.classList.remove('consent--error'));
+    };
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (form.dataset.state === 'submitting') return;
+      hideError();
+
+      /* Оба согласия обязательны. */
+      const missing = [consentInput, offerInput].filter((c) => c && !c.checked);
       if (missing.length) {
         consentLabels.forEach((label) => {
           const cb = label.querySelector('input[type="checkbox"]');
@@ -387,76 +467,64 @@
         });
         const firstError = form.querySelector('.consent--error');
         if (firstError) firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showError('Отметьте обязательные согласия — без них заявку отправить нельзя.');
         return;
       }
 
-      /* Step 1: имя + валидный телефон */
-      const nameOk = name.value.trim().length > 0;
-      const phoneOk = validateField(phone);
+      /* Имя + полный телефон. */
+      const nameOk = !!(nameInput && nameInput.value.trim().length > 0);
+      const phoneOk = !!(phoneInput && validateField(phoneInput));
       if (!nameOk || !phoneOk) {
-        if (!nameOk) validateField(name);
-        (phoneOk ? null : (phone.closest('.field').scrollIntoView({ behavior: 'smooth', block: 'center' })));
+        if (!nameOk && nameInput) {
+          const wrap = nameInput.closest('.field');
+          if (wrap) wrap.classList.add('field--error');
+          nameInput.focus();
+          showError('Укажите имя — так менеджер поймёт, как к вам обращаться.');
+        } else if (phoneInput) {
+          const wrap = phoneInput.closest('.field');
+          if (wrap) wrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          phoneInput.focus();
+          showError('Введите телефон полностью — иначе мы не сможем перезвонить.');
+        }
         return;
       }
 
-      /* submitting state */
-      const original = btn.textContent;
       form.dataset.state = 'submitting';
-      btn.disabled = true;
-      btn.textContent = 'Отправляем…';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.setAttribute('aria-busy', 'true');
+      }
+      if (submitLabel) submitLabel.textContent = 'Отправляем…';
 
-      setTimeout(() => {
+      const payload = {
+        form: 'order',
+        name: nameInput.value.trim(),
+        phone: phoneInput.value.trim(),
+        country: phoneCountry.get(phoneInput) || 'ru',
+        chair: (form.querySelector('input[name="chair"]:checked') || {}).value || 'active',
+        consent: true,
+        offer: true,
+        page: window.location.href,
+        ts: new Date().toISOString()
+      };
+
+      try {
+        await sendLead(payload);
+        if (successTitle) successTitle.textContent = 'Заявка принята';
+        if (successText) successText.textContent = 'Менеджер свяжется с вами в течение 15 минут в рабочее время.';
+        form.reset();
+        clearFieldStates();
         form.dataset.state = 'success';
-        btn.textContent = '✓ Заявка принята';
-
-        /* Mini-dial countdown 15:00 → 0 */
-        const total = 15;
-        const display = form.querySelector('[data-countdown]');
-        const num = form.querySelector('.mini-dial__number');
-        const progress = form.querySelector('.mini-dial__progress');
-        const totalLen = 578;
-        if (progress) progress.style.strokeDashoffset = '0';
-        let left = total;
-        const fmt = (s) => {
-          const m = Math.floor(s / 60);
-          const ss = String(s % 60).padStart(2, '0');
-          return `${String(m).padStart(2, '0')}:${ss}`;
-        };
-        if (display) display.textContent = fmt(left);
-        if (num) num.textContent = fmt(left);
-
-        const tick = () => {
-          left--;
-          if (left < 0) {
-            if (display) display.textContent = '00:00';
-            if (num) num.textContent = '00:00';
-            if (progress) progress.style.strokeDashoffset = String(totalLen);
-            return;
-          }
-          if (display) display.textContent = fmt(left);
-          if (num) num.textContent = fmt(left);
-          if (progress) {
-            const ratio = 1 - left / total;
-            progress.style.strokeDashoffset = String(totalLen * (1 - ratio));
-          }
-          setTimeout(tick, 1000);
-        };
-        setTimeout(tick, 1000);
-
-        /* Auto-reset через 15с — к этому моменту таймер «00:00» уже отсчитал и форма
-           готова к приёму новой заявки. */
-        setTimeout(() => {
-          form.reset();
-          form.dataset.state = 'idle';
-          btn.textContent = original;
-          if (display) display.textContent = '00:15';
-          if (num) num.textContent = '00:15';
-          if (progress) progress.style.strokeDashoffset = '0';
-          consentLabels.forEach((l) => l.classList.remove('consent--error'));
-          /* После очистки полей — снова disabled, пока пользователь не ввёл данные. */
-          if (typeof recomputeFormState === 'function') recomputeFormState();
-        }, 15000);
-      }, 900);
+      } catch (err) {
+        form.dataset.state = 'error';
+        showError(leadErrorMessage(err));
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.removeAttribute('aria-busy');
+        }
+        if (submitLabel) submitLabel.textContent = defaultLabel;
+      }
     });
 
     /* Очистить consent-error при отметке */
@@ -511,20 +579,13 @@
       });
     }
 
-    /* ---------- live: data-state="valid"|"invalid" → submit.disabled + hint ---------- */
-    const submitBtn = form.querySelector('[data-submit-btn]');
-    const hintBtn = form.querySelector('[data-submit-hint]');
-    const hintPanel = form.querySelector('[data-submit-hint-panel]');
-    const hintItems = form.querySelectorAll('[data-need]');
-    const nameInput = form.querySelector('input[name="name"]');
-    const phoneInput = form.querySelector('input[name="phone"]');
-    const consentInput = form.querySelector('input[name="consent"]');
-    const offerInput = form.querySelector('input[name="offer"]');
-
+    /* ---------- live: чек-лист «что осталось» под кнопкой ---------- */
     const recomputeFormState = () => {
       const current = form.dataset.state;
-      /* Не трогаем состояния submitting / success — ими управляет submit handler */
+      /* submitting / success управляются submit-обработчиком */
       if (current === 'submitting' || current === 'success') return;
+      /* Пользователь правит форму — прошлая ошибка отправки уже неактуальна. */
+      hideError();
 
       const nameOk = !!(nameInput && nameInput.value.trim().length > 0);
       const phoneOk = !!(phoneInput && validateField(phoneInput));
@@ -532,10 +593,9 @@
       const offerOk = !!(offerInput && offerInput.checked);
       const allOk = nameOk && phoneOk && consentOk && offerOk;
 
-      form.dataset.state = allOk ? 'valid' : 'invalid';
-      if (submitBtn) submitBtn.disabled = !allOk;
+      form.dataset.state = allOk ? 'ready' : 'idle';
 
-      /* Подсветка пунктов в подсказке — зачёркиваем выполненные. */
+      /* Отмечаем выполненные пункты. */
       hintItems.forEach((li) => {
         const need = li.dataset.need;
         let ok = false;
@@ -545,6 +605,7 @@
         else if (need === 'offer') ok = offerOk;
         li.classList.toggle('is-done', ok);
       });
+      if (checklist) checklist.classList.toggle('is-ready', allOk);
     };
 
     /* Реактивные подписки на изменения полей. */
@@ -558,32 +619,19 @@
       cb.addEventListener('change', recomputeFormState);
     });
 
-    /* Тач-устройства: переключаем тултип кликом по "?". Десктоп
-       открывает его по :hover/:focus-visible (чисто CSS). */
-    if (hintBtn) {
-      hintBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const open = hintBtn.classList.toggle('is-open');
-        hintBtn.setAttribute('aria-expanded', String(open));
-      });
-      document.addEventListener('click', (e) => {
-        if (!hintBtn.contains(e.target) && hintPanel && !hintPanel.contains(e.target)) {
-          hintBtn.classList.remove('is-open');
-          hintBtn.setAttribute('aria-expanded', 'false');
-        }
-      });
-      /* Esc закрывает тултип */
-      hintBtn.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          hintBtn.classList.remove('is-open');
-          hintBtn.setAttribute('aria-expanded', 'false');
-          hintBtn.blur();
-        }
+    /* «Отправить ещё одну заявку» — возвращаем форму в рабочее состояние. */
+    if (restartBtn) {
+      restartBtn.addEventListener('click', () => {
+        form.reset();
+        clearFieldStates();
+        hideError();
+        form.dataset.state = 'idle';
+        recomputeFormState();
+        if (nameInput) nameInput.focus();
       });
     }
 
-    /* Начальное состояние (форма загружается пустой → disabled). */
+    /* Начальное состояние. */
     recomputeFormState();
   }
 
@@ -605,8 +653,40 @@
         renderPhone(phoneInput);
       });
     }
-    compatForm.addEventListener('submit', (e) => {
+    const compatBtn = compatForm.querySelector('button[type="submit"]');
+    const compatBtnLabel = compatBtn ? compatBtn.textContent.trim() : '';
+    const compatConsent = compatForm.querySelector('input[name="compat_consent"]');
+    const compatConsentLabel = compatForm.querySelector('.consent');
+    const compatStatus = compatForm.querySelector('[data-compat-status]');
+
+    const setCompatStatus = (msg, kind) => {
+      if (!compatStatus) return;
+      compatStatus.textContent = msg;
+      compatStatus.dataset.kind = kind || 'info';
+      compatStatus.hidden = !msg;
+    };
+
+    if (compatConsent && compatConsentLabel) {
+      compatConsent.addEventListener('change', () => {
+        if (compatConsent.checked) {
+          compatConsentLabel.classList.remove('consent--error');
+          setCompatStatus('', 'info');
+        }
+      });
+    }
+
+    compatForm.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (compatForm.dataset.state === 'submitting') return;
+
+      /* Без согласия на обработку ПДн телефон отправлять нельзя. */
+      if (compatConsent && !compatConsent.checked) {
+        if (compatConsentLabel) compatConsentLabel.classList.add('consent--error');
+        compatConsent.focus();
+        setCompatStatus('Отметьте согласие на обработку персональных данных.', 'error');
+        return;
+      }
+
       const digits = (phoneInput.value || '').replace(/\D/g, '');
       // Инициализация если еще не была сделана
       if (!phoneCountry.has(phoneInput)) {
@@ -615,22 +695,50 @@
       }
       const country = phoneCountry.get(phoneInput) || 'ru';
       const rule = PHONE_RULES[country];
-      const btn = compatForm.querySelector('button');
       if (digits.length !== rule.total || !digits.startsWith(rule.cc)) {
         phoneInput.style.borderColor = 'var(--danger)';
         phoneInput.focus();
+        setCompatStatus('Введите телефон полностью — иначе мы не сможем перезвонить.', 'error');
         return;
       }
-      const orig = btn.textContent;
-      btn.disabled = true;
-      btn.textContent = '✓ Заявка отправлена';
-      phoneInput.style.borderColor = 'var(--success)';
-      setTimeout(() => {
-        btn.disabled = false;
-        btn.textContent = orig;
+
+      compatForm.dataset.state = 'submitting';
+      if (compatBtn) {
+        compatBtn.disabled = true;
+        compatBtn.setAttribute('aria-busy', 'true');
+        compatBtn.textContent = 'Отправляем…';
+      }
+      setCompatStatus('', 'info');
+
+      try {
+        await sendLead({
+          form: 'compat',
+          name: '',
+          phone: phoneInput.value.trim(),
+          country,
+          chair: 'help',
+          consent: true,
+          offer: false,
+          page: window.location.href,
+          ts: new Date().toISOString()
+        });
         compatForm.reset();
+        phoneDigits.set(phoneInput, '');
+        updatePlaceholder(phoneInput);
         phoneInput.style.borderColor = '';
-      }, 3000);
+        if (compatConsentLabel) compatConsentLabel.classList.remove('consent--error');
+        setCompatStatus('Заявка отправлена — менеджер перезвонит и подскажет, подойдёт ли привод к вашей коляске.', 'success');
+      } catch (err) {
+        phoneInput.style.borderColor = '';
+        setCompatStatus(leadErrorMessage(err), 'error');
+      } finally {
+        compatForm.dataset.state = 'idle';
+        if (compatBtn) {
+          compatBtn.disabled = false;
+          compatBtn.removeAttribute('aria-busy');
+          compatBtn.textContent = compatBtnLabel;
+        }
+      }
     });
   }
 
@@ -1568,7 +1676,10 @@
     lastFocus = trigger || document.activeElement;
     const groupName = trigger && trigger.dataset.zoomGroup;
     if (groupName) {
-      const items = Array.from(document.querySelectorAll(`[data-zoom-group="${groupName}"]`));
+      /* В группу попадают только видимые кадры: свёрнутые «показать ещё»
+         и кадры из скрытой вкладки в навигацию не должны попадать. */
+      const items = Array.from(document.querySelectorAll(`[data-zoom-group="${groupName}"]`))
+        .filter((el) => el.offsetParent !== null);
       const index = items.indexOf(trigger);
       lbGroup = { items, index: index >= 0 ? index : 0 };
       setNavVisible(true);
@@ -1673,4 +1784,24 @@
       });
     });
   }
+
+  /* ---------- Gallery: «показать все кадры» ----------
+     48 кадров подряд превращают секцию в простыню — показываем первые
+     ряды, остальное открываем по кнопке. */
+  document.querySelectorAll('.gallery__pane').forEach((pane) => {
+    const grid = pane.querySelector('.gallery__grid');
+    const moreBtn = pane.querySelector('[data-gallery-more]');
+    if (!grid || !moreBtn) return;
+    const total = grid.querySelectorAll('.gallery__cell').length;
+    if (total <= 10) {
+      moreBtn.hidden = true;
+      return;
+    }
+    grid.classList.add('is-collapsed');
+    moreBtn.addEventListener('click', () => {
+      const collapsed = grid.classList.toggle('is-collapsed');
+      moreBtn.setAttribute('aria-expanded', String(!collapsed));
+      moreBtn.textContent = collapsed ? `Показать все ${total} кадров` : 'Свернуть';
+    });
+  });
 })();

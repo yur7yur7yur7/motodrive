@@ -66,7 +66,7 @@
   --fs-body: 16px;
   --fs-body-sm: 14px;
   --fs-mono: 12px;
-  --fs-mono-sm: 11px;
+  --fs-mono-sm: 12px;
 
   /* === Layout === */
   --max: 1280px;
@@ -609,6 +609,10 @@ summary:focus-visible {
   padding: 18px 22px;
   font-size: 17px;
 }
+/* Кнопка в меню должна сохранять собственный цвет текста: правило
+   .mobile-nav__list a (светлый текст) иначе перебивает .btn { color: var(--fg) }
+   и на жёлтом фоне получается нечитаемый светлый текст. */
+.mobile-nav__list a.btn { color: var(--fg); }
 
 /* ===== Nav — mobile breakpoints =====
    На mobile скрываем горизонтальное меню и CTA в шапке,
@@ -655,6 +659,15 @@ summary:focus-visible {
    крупная CTA «Заказать» с safe-area-inset. */
 @media (max-width: 1100px) {
   .mobile-nav {
+    /* Полноэкранное меню с непрозрачным фоном: страница под ним не просвечивает
+       и не прокручивается вместе с меню. */
+    bottom: 0;
+    min-height: 100dvh;
+    max-height: 100dvh;
+    background: var(--ink);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-bottom: 0;
     padding: 80px 22px 24px;
     padding-top: calc(72px + env(safe-area-inset-top));
     padding-bottom: max(24px, env(safe-area-inset-bottom));
@@ -698,26 +711,6 @@ summary:focus-visible {
   -webkit-mask-image: radial-gradient(circle at 70% 40%, #000 0%, transparent 70%);
   opacity: 0.4;
 }
-.hero__brand {
-  display: inline-block;
-  margin: 0 0 var(--space-5);
-  text-decoration: none;
-  line-height: 0;
-  opacity: 0;
-  transform: translateY(20px);
-  animation: rise .8s cubic-bezier(.2,.7,.2,1) forwards;
-  animation-delay: 0s;
-}
-.hero__brand-img {
-  display: block;
-  height: clamp(44px, 5.5vw, 72px);
-  width: auto;
-}
-@media (max-width: 600px) {
-  .hero__brand { margin-bottom: var(--space-3); }
-  .hero__brand-img { height: 44px; }
-}
-
 .hero__grid {
   display: grid;
   grid-template-columns: 1.2fr 1fr;
@@ -881,7 +874,8 @@ summary:focus-visible {
   font-weight: 500;
   color: rgba(245,242,235,0.55);
 }
-.ticker__track span:nth-child(odd) { color: var(--bolt); }
+/* Жёлтые только звёзды-разделители, текст остаётся приглушённым. */
+.ticker__track i { color: var(--bolt); font-style: normal; }
 
 /* ==========================================================================
    Ad mark (38-ФЗ, ст.5 п.1 — маркировка рекламы)
@@ -932,35 +926,35 @@ summary:focus-visible {
   .hero__stats { gap: 32px; }
 }
 
-/* large phone / phablet — stack. ВАЖНО: brand-логотип в hero дублирует
-   nav-логотип — на mobile скрываем, иначе он «съедает» 60-80px
-   первого экрана без пользы. */
+/* Планшет: две колонки сохраняем до 600px — иначе страница вытягивается
+   в одну длинную ленту (≈17 900px против 12 900px на десктопе). */
 @media (max-width: 880px) {
   .hero { padding-top: 120px; padding-bottom: 56px; }
-  .hero__grid { grid-template-columns: 1fr; gap: 44px; }
-  .hero__brand { display: none; }
-  .hero__visual { max-width: 360px; margin: 0 auto; }
-  .hero__chip--1 { left: -4%; }
-  .hero__chip--2 { right: -4%; }
-  .hero__stats { gap: 28px; }
-  .hero__stats b { font-size: 30px; }
-  .hero__ctas { flex-wrap: wrap; gap: 14px; }
-  .hero__ctas .btn { flex: 1 1 240px; }
+  .hero__grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 32px; }
+  .hero__visual { max-width: 320px; margin-left: auto; }
+  .hero__stats { gap: 24px; }
+  .hero__stats b { font-size: 28px; }
+  .hero__ctas { flex-wrap: wrap; gap: 12px; }
+  .hero__ctas .btn { flex: 1 1 220px; }
   .hero__lede { max-width: 560px; }
 }
 
-/* small phones — оптимизированная типографика и воздух.
-   Заголовок не должен ломать 2 строки на «Свобода/в движении.» —
-   оставляем ритм, но с уменьшенным кеглем (40-44px). */
+/* Телефон: одна колонка, но порядок меняется — заголовок → видео → лид →
+   кнопки → чипы → цифры. Так ролик попадает на первый экран, а не уезжает
+   под весь текст. Пропорции видео не трогаем: проморолик вертикальный, 9:16. */
 @media (max-width: 600px) {
   .hero { padding-top: 100px; padding-bottom: 48px; }
+  .hero__grid { display: flex; flex-direction: column; gap: 0; }
+  .hero__copy { display: contents; }
   .hero__title {
+    order: 1;
     font-size: clamp(36px, 10.5vw, 48px);
     margin: 4px 0 18px;
     line-height: 0.98;
   }
-  .hero__lede { font-size: 15px; margin-bottom: 24px; line-height: 1.55; }
-  .hero__ctas { margin-bottom: 32px; gap: 12px; }
+  .hero__visual { order: 2; max-width: 280px; margin: 0 auto 20px; }
+  .hero__lede { order: 3; font-size: 15px; margin-bottom: 24px; line-height: 1.55; }
+  .hero__ctas { order: 4; margin-bottom: 32px; gap: 12px; }
   .hero__ctas .btn {
     padding: 17px 22px;
     font-size: 15.5px;
@@ -969,16 +963,10 @@ summary:focus-visible {
   }
   .hero__ctas .btn::before,
   .hero__ctas .btn::after { width: 18px; height: 18px; }
-  .hero__stats {
-    gap: 16px;
-    padding-top: 24px;
-    margin-top: 32px;
-  }
+  .hero__trust { order: 5; margin-top: 24px; padding-top: 20px; gap: 8px; }
+  .hero__trust-item { padding: 8px 12px; }
+  .hero__stats { order: 6; gap: 16px; padding-top: 24px; margin-top: 32px; }
   .hero__stats b { font-size: 26px; }
-  .hero__stats span { font-size: 10px; }
-  .hero__trust { margin-top: 24px; padding-top: 20px; gap: 8px; }
-  .hero__trust-item { padding: 7px 12px; font-size: 10.5px; }
-  .hero__visual { max-width: 300px; }
   .hero__chip { padding: 8px 12px; font-size: 12px; }
   .hero__chip--1 { left: -2%; top: 4%; }
   .hero__chip--2 { right: -2%; top: 42%; }
@@ -995,21 +983,20 @@ summary:focus-visible {
 }
 
 /* very small phones (320-360) — drop chip-3, tighten further.
-   Хит-таргеты CTA — на всю ширину, заголовок не уходит ниже 36px. */
+   Хит-таргеты CTA — на всю ширину, заголовок не уходит ниже 34px. */
 @media (max-width: 420px) {
   .hero { padding-top: 92px; padding-bottom: 40px; }
   .hero__title { font-size: clamp(34px, 9.4vw, 40px); }
-  .hero__visual { max-width: 260px; }
+  .hero__visual { max-width: 240px; }
   .hero__chip--3 { display: none; }
   .hero__chip--1 { left: 0; }
   .hero__chip--2 { right: 0; }
-  .hero__stats { gap: 10px; }
+  /* Подписи цифр переносим, а не сжимаем до нечитаемого кегля. */
+  .hero__stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .hero__stats b { font-size: 22px; }
-  .hero__stats span { font-size: 9.5px; }
   .hero__ctas .btn { flex: 1 1 100%; border-radius: 14px; }
   .hero__trust { gap: 6px; }
-  .hero__trust-item { padding: 6px 10px; font-size: 10px; }
-  .hero__photo-caption { font-size: 10px; padding: 4px 10px; }
+  .hero__photo-caption { font-size: 12px; padding: 4px 10px; }
 }
 
 /* ==========================================================================
@@ -1075,8 +1062,8 @@ summary:focus-visible {
 }
 .specs__row {
   display: grid;
-  grid-template-columns: 220px 1fr 280px;
-  align-items: center;
+  grid-template-columns: 220px 1fr;
+  align-items: baseline;
   gap: 32px;
   padding: 28px 0;
   border-bottom: 1px solid var(--line-d);
@@ -1094,33 +1081,19 @@ summary:focus-visible {
   font-size: 22px;
   letter-spacing: -0.01em;
 }
-.specs__bar {
-  height: 6px;
-  background: var(--line-d);
-  border-radius: 0;
-  overflow: hidden;
-}
-.specs__bar span {
-  display: block;
-  height: 100%;
-  width: var(--w, 0%);
-  background: var(--bolt);
-  transform-origin: left;
-  animation: grow 1.2s cubic-bezier(.2,.7,.2,1) forwards;
-}
 @media (max-width: 880px) {
-  .specs__row { grid-template-columns: 1fr; gap: 10px; padding: 22px 0; }
-  .specs__bar { width: 100%; }
+  /* Две колонки на планшете: «ярлык — значение» читается быстрее стопки. */
+  .specs__row { grid-template-columns: 180px 1fr; gap: 20px; padding: 22px 0; }
   .specs__value { font-size: 18px; }
 }
 @media (max-width: 600px) {
-  .specs__row { padding: 18px 0; }
+  .specs__row { grid-template-columns: 1fr; gap: 6px; padding: 18px 0; }
   .specs__value { font-size: 17px; }
-  .specs__label { font-size: 11px; }
+  .specs__label { font-size: 12px; }
 }
 
 @media (max-width: 420px) {
-  .specs__row { padding: 16px 0; gap: 8px; }
+  .specs__row { padding: 16px 0; gap: 6px; }
   .specs__value { font-size: 16px; }
 }
 
@@ -1347,7 +1320,6 @@ summary:focus-visible {
   .faq__item summary { font-size: 16px; padding: 18px 0; min-height: 56px; }
   .faq__item summary::after { font-size: 24px; }
   .faq__item p { padding: 0 32px 20px 0; font-size: 14px; }
-  .faq__figure { padding: 10px; }
 }
 
 /* ==========================================================================
@@ -1592,20 +1564,13 @@ label.field--full { display: flex; }
   .order__cta-note { font-size: 11px; }
   .form-trust { gap: 6px 12px; }
   .form-trust__item { font-size: 10.5px; }
-  /* Tooltip кнопки submit. */
-  .order__submit-hint { right: 10px; width: 34px; height: 34px; }
-  .order__submit-hint svg { width: 16px; height: 16px; }
-  .order__submit-hint-panel {
-    right: -8px;
-    max-width: calc(100vw - 48px);
-  }
-  .order__submit-hint-list li { font-size: 13px; }
+  /* Чек-лист под кнопкой submit. */
+  .order__checklist { padding: 12px 14px; }
+  .order__checklist-list li { font-size: 13px; }
   .order__form-success { padding: var(--space-5) var(--space-3); }
   .order__form-success::before { width: 56px; height: 56px; background-size: 28px 28px; margin-bottom: var(--space-4); }
   .order__form-success-title { font-size: 22px; }
   .order__form-success-text { font-size: 14.5px; line-height: 1.55; }
-  .mini-dial { width: 140px; height: 140px; }
-  .mini-dial__number { font-size: 30px; }
 }
 
 @media (max-width: 420px) {
@@ -1613,16 +1578,8 @@ label.field--full { display: flex; }
   .consent { padding: 10px; }
   .consent__text { font-size: 12px; }
   .order__form .btn--lg { padding: 16px 20px; min-height: 52px; font-size: 15px; border-radius: 14px; }
-  /* Tooltip на маленьких экранах — full-width, прижат к краям формы. */
-  .order__submit-hint-panel {
-    right: 0;
-    left: 0;
-    width: auto;
-    max-width: none;
-    padding: 12px 14px 10px;
-  }
-  .order__submit-hint-panel::before { right: 24px; }
-  .order__submit-hint-list li { font-size: 12.5px; line-height: 1.4; }
+  .order__checklist { padding: 10px 12px; }
+  .order__checklist-list li { font-size: 12.5px; line-height: 1.4; }
 }
 
 /* ==========================================================================
@@ -1940,19 +1897,19 @@ body.legal-page { background: var(--paper); color: var(--ink); }
 .dial--badge .dial__svg { width: 96%; height: 96%; }
 .hero__photo--video:has(.vp.is-playing) .dial--badge { opacity: 0; }
 @media (max-width: 880px) {
-  .hero__photo--video { max-height: 480px; }
-  .hero__photo { max-width: 360px; margin: 0 auto; }
-  .hero__photo--video { max-width: 300px; }
+  .hero__photo { max-width: 320px; margin: 0 auto; }
+  /* max-height здесь ломал пропорции 9:16 — высота теперь задаётся шириной. */
+  .hero__photo--video { max-width: 100%; max-height: none; }
   .dial--badge { width: 76px; height: 76px; right: 10px; top: 10px; }
 }
 @media (max-width: 600px) {
-  .hero__photo { max-width: 300px; padding: 12px; }
-  .hero__photo--video { max-height: 440px; max-width: 260px; padding: 0; }
+  .hero__photo { max-width: 100%; padding: 12px; }
+  .hero__photo--video { max-width: 100%; max-height: none; padding: 0; }
   .dial--badge { width: 68px; height: 68px; right: 8px; top: 8px; }
 }
 @media (max-width: 420px) {
-  .hero__photo { max-width: 260px; padding: 10px; }
-  .hero__photo--video { max-width: 220px; max-height: 400px; }
+  .hero__photo { padding: 10px; }
+  .hero__photo--video { max-width: 100%; max-height: none; }
   .dial--badge { width: 60px; height: 60px; right: 6px; top: 6px; }
 }
 
@@ -2018,28 +1975,91 @@ body.legal-page { background: var(--paper); color: var(--ink); }
   .specs__safety { padding: 16px; }
 }
 
-/* FAQ figure inside details */
-.faq__figure {
-  margin: 16px 0 0;
-  padding: 12px;
+/* Памятка выбора крепления внутри FAQ. Раньше здесь была картинка в
+   фиолетово-синей гамме с обратной цветовой кодировкой — теперь HTML
+   в фирменных цветах: активная = жёлтый, пассивная = синий. */
+.faq__memo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: var(--space-5) 0 0;
+  max-width: 900px;
+}
+.faq__memo-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
   background: var(--steel);
   border: 1px solid var(--steel-2);
-  border-radius: 2px;
+  border-top: 3px solid var(--bolt);
+  border-radius: var(--radius-2);
 }
-.faq__figure img {
-  width: 100%;
-  height: auto;
-  max-height: 520px;
-  object-fit: contain;
-  display: block;
-  aspect-ratio: 1400 / 1866;
-  border-radius: 2px;
+.faq__memo-card--passive { border-top-color: var(--signal); }
+.faq__memo-tag {
+  display: inline-block;
+  font-family: var(--font-m);
+  font-size: var(--fs-mono-sm);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--bolt);
 }
-.faq__figure figcaption {
-  margin-top: 10px;
+.faq__memo-card--passive .faq__memo-tag { color: var(--signal); }
+.faq__memo-title {
+  margin: 6px 0 0;
+  font-family: var(--font-d);
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1.2;
+  color: var(--paper);
+}
+/* .faq__item p задаёт отступы всем абзацам — внутри карточки они не нужны. */
+.faq__item .faq__memo-lead {
+  margin: 4px 0 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgba(245, 242, 235, 0.7);
+  max-width: none;
+}
+.faq__memo-photo {
+  border: 1px solid var(--steel-2);
+  border-radius: var(--radius-2);
+  background: #fff;
+}
+.faq__memo-list {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgba(245, 242, 235, 0.78);
+}
+.faq__memo-list li {
+  position: relative;
+  padding-left: 18px;
+}
+.faq__memo-list li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bolt);
+}
+.faq__memo-card--passive .faq__memo-list li::before { background: var(--signal); }
+.faq__item .faq__memo-caption {
+  margin: var(--space-3) 0 0;
+  padding: 0;
   font-size: 13px;
   line-height: 1.5;
   color: var(--mute);
+  max-width: 900px;
+}
+@media (max-width: 600px) {
+  .faq__memo { grid-template-columns: 1fr; }
+  .faq__memo-title { font-size: 20px; }
 }
 
 /* Order — карточка «Что входит в комплект» + форма заказа */
@@ -2614,7 +2634,9 @@ body.lightbox-open { overflow: hidden; }
 .pick__title {
   font-family: var(--font-d);
   font-weight: 800;
-  font-size: var(--fs-display-2);
+  /* Заголовок длинный и в три строки — кегль ниже, чем у остальных секций,
+     чтобы он не перебивал hero и не съедал первый экран. */
+  font-size: clamp(32px, 4.4vw, 56px);
   line-height: 1.04;
   letter-spacing: -0.03em;
   margin: 18px 0 18px;
@@ -2988,6 +3010,25 @@ body.lightbox-open { overflow: hidden; }
   color: var(--paper);
 }
 
+/* Статус отправки формы совместимости: успех / ошибка / подсказка. */
+.pick__help-status {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-2);
+  border: 1px solid var(--line);
+  background: var(--steel);
+  color: var(--paper);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.pick__help-status[hidden] { display: none; }
+.pick__help-status[data-kind="error"] {
+  border-color: color-mix(in srgb, var(--danger) 60%, transparent);
+}
+.pick__help-status[data-kind="success"] {
+  border-color: color-mix(in srgb, var(--success) 55%, transparent);
+}
+
 /* === Tip & disclaimer === */
 .pick__tip {
   margin-top: var(--space-6);
@@ -3017,15 +3058,18 @@ body.lightbox-open { overflow: hidden; }
 
 @media (max-width: 880px) {
   .pick { padding: var(--space-8) 0; }
-  .pick__grid { grid-template-columns: 1fr; gap: var(--space-4); }
+  /* Две карточки рядом до 600px: блок не раздувает страницу на планшете. */
+  .pick__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
   .pick__help { grid-template-columns: 1fr; gap: var(--space-4); padding: var(--space-5); }
   .pick__help-icon { margin: 0; }
-  .pick__gifts-list { grid-template-columns: 1fr; }
+  .pick__gifts-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 600px) {
   .pick__head { margin-bottom: var(--space-6); }
   .pick__sub { font-size: 15px; line-height: 1.55; }
+  .pick__grid { grid-template-columns: 1fr; }
+  .pick__gifts-list { grid-template-columns: 1fr; }
   /* Карточка на mobile — фото уходит в полноэкранный постер,
      затем контент-блок. */
   .pick__card-photo { aspect-ratio: 16 / 10; }
@@ -3960,12 +4004,11 @@ body.lightbox-open { overflow: hidden; }
 .order__form[data-state="success"] .form-steps { display: none; }
 
 /* ==========================================================================
-   Submit row + live "заполните, чтобы отправить" tooltip
+   Submit row + чек-лист «что осталось заполнить»
    --------------------------------------------------------------------------
-   Кнопка submit всегда занимает всю ширину, но становится визуально
-   приглушённой и неактивной, пока не заполнены все required-поля и не
-   отмечены обязательные согласия. Справа от неё — круглая иконка "?" с
-   tooltip, который перечисляет, что осталось сделать.
+   Кнопка submit всегда активна: блокировать её нельзя — иначе непонятно,
+   почему форма не отправляется. Под кнопкой — встроенный чек-лист: он
+   показывает, что ещё нужно заполнить, и зачёркивает сделанное.
    ========================================================================== */
 .order__submit-row {
   grid-column: 1 / -1;
@@ -3973,135 +4016,21 @@ body.lightbox-open { overflow: hidden; }
   width: 100%;
 }
 
-.order__form[data-state="invalid"] .btn--accent[type="submit"],
-.btn--accent[type="submit"][disabled] {
-  --bg: color-mix(in srgb, var(--bolt) 18%, var(--paper));
-  --fg: var(--mute-d);
-  background-image: none;
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.5),
-    inset 0 -1px 0 rgba(14,17,22,0.04);
-  cursor: not-allowed;
-  opacity: 1;
+/* Во время отправки кнопка занята — приглушаем, но не «выключаем» насовсем. */
+.order__form[data-state="submitting"] .btn--accent[type="submit"] {
+  cursor: progress;
+  opacity: 0.75;
 }
-.order__form[data-state="invalid"] .btn--accent[type="submit"]:hover,
-.btn--accent[type="submit"][disabled]:hover {
-  --bg: color-mix(in srgb, var(--bolt) 18%, var(--paper));
-  --fg: var(--mute-d);
-  background-image: none;
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.5),
-    inset 0 -1px 0 rgba(14,17,22,0.04);
-}
-.order__form[data-state="invalid"] .btn--accent[type="submit"]::after,
-.btn--accent[type="submit"][disabled]::after { display: none; }
-.order__form[data-state="invalid"] .btn--accent[type="submit"]:hover::after,
-.btn--accent[type="submit"][disabled]:hover::after { display: none; }
+.order__form[data-state="submitting"] .btn--accent[type="submit"]::after { display: none; }
 
-/* Hint-иконка "?" внутри правого края submit-кнопки. Появляется, только
-   когда форма в состоянии "invalid" — в остальных состояниях скрывается
-   плавно (opacity + scale). */
-.order__submit-hint {
-  position: absolute;
-  top: 50%;
-  right: 14px;
-  transform: translateY(-50%) scale(1);
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1.5px solid currentColor;
-  background: transparent;
-  color: var(--mute-d);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: help;
-  padding: 0;
-  z-index: 2;
-  transition:
-    background var(--dur-fast, 0.2s) var(--ease-out, ease),
-    color var(--dur-fast, 0.2s) var(--ease-out, ease),
-    opacity 0.2s ease,
-    transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.order__submit-hint svg { display: block; }
-.order__submit-hint:hover,
-.order__submit-hint:focus-visible {
-  background: var(--ink-deep);
-  color: var(--bolt);
-  outline: none;
-}
-.order__submit-hint:focus-visible {
-  outline: 2px solid var(--bolt);
-  outline-offset: 3px;
-}
-.order__submit-hint:hover::after,
-.order__submit-hint:focus-visible::after {
-  content: '';
-  position: absolute;
-  inset: -4px;
-  border-radius: 50%;
-}
-
-/* Когда форма валидна / submitting / success — прячем hint */
-.order__form[data-state="valid"] .order__submit-hint,
-.order__form[data-state="submitting"] .order__submit-hint,
-.order__form[data-state="success"] .order__submit-hint {
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(-50%) scale(0.5);
-  visibility: hidden;
-  transition:
-    opacity 0.2s ease,
-    transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
-    visibility 0s linear 0.2s;
-}
-
-/* Tooltip-панель — абсолютно под кнопкой, выровнена по правому краю. */
-.order__submit-hint-panel {
-  position: absolute;
-  top: calc(100% + 10px);
-  right: 0;
-  width: max-content;
-  max-width: min(360px, calc(100vw - 32px));
-  z-index: 20;
-  padding: 14px 16px 12px;
-  background: var(--surface-light);
+.order__checklist {
+  grid-column: 1 / -1;
+  padding: 14px 16px;
+  background: color-mix(in srgb, var(--bolt) 6%, var(--paper));
   border: 1px solid var(--line-d);
   border-radius: var(--radius-2);
-  box-shadow:
-    0 6px 16px rgba(14,17,22,0.10),
-    0 18px 36px -10px rgba(14,17,22,0.10);
-  text-align: left;
-  opacity: 0;
-  transform: translateY(-6px);
-  pointer-events: none;
-  transition:
-    opacity 0.18s var(--ease-out, ease),
-    transform 0.18s var(--ease-out, ease);
 }
-/* Стрелочка указывает на hint-иконку. */
-.order__submit-hint-panel::before {
-  content: '';
-  position: absolute;
-  top: -7px;
-  right: 18px;
-  width: 12px;
-  height: 12px;
-  background: var(--surface-light);
-  border-left: 1px solid var(--line-d);
-  border-top: 1px solid var(--line-d);
-  transform: rotate(45deg);
-}
-.order__submit-hint:hover ~ .order__submit-hint-panel,
-.order__submit-hint:focus-visible ~ .order__submit-hint-panel,
-.order__submit-hint.is-open ~ .order__submit-hint-panel {
-  opacity: 1;
-  transform: translateY(0);
-  pointer-events: auto;
-}
-
-.order__submit-hint-title {
+.order__checklist-title {
   margin: 0 0 10px;
   font-family: var(--font-m, monospace);
   font-size: 11px;
@@ -4109,25 +4038,24 @@ body.lightbox-open { overflow: hidden; }
   text-transform: uppercase;
   color: var(--mute-d);
 }
-.order__submit-hint-list {
+.order__checklist-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   gap: 8px;
 }
-.order__submit-hint-list li {
+.order__checklist-list li {
   display: grid;
   grid-template-columns: 18px 1fr;
   align-items: center;
   gap: 10px;
   font-size: 13.5px;
   line-height: 1.35;
-  color: var(--mute-d);
-  transition: color 0.18s var(--ease-out, ease);
-}
-.order__submit-hint-list li.is-done {
   color: var(--ink);
+}
+.order__checklist-list li.is-done {
+  color: var(--mute-d);
   text-decoration: line-through;
   text-decoration-color: var(--success);
   text-decoration-thickness: 1.5px;
@@ -4142,10 +4070,10 @@ body.lightbox-open { overflow: hidden; }
   flex-shrink: 0;
   transition: border-color 0.18s var(--ease-out, ease);
 }
-.order__submit-hint-list li.is-done .order__hint-mark {
+.order__checklist-list li.is-done .order__hint-mark {
   border-color: var(--success);
 }
-.order__submit-hint-list li.is-done .order__hint-mark::after {
+.order__checklist-list li.is-done .order__hint-mark::after {
   content: '';
   position: absolute;
   top: 1px;
@@ -4156,6 +4084,32 @@ body.lightbox-open { overflow: hidden; }
   border-bottom: 2px solid var(--success);
   transform: rotate(45deg);
 }
+/* Когда всё заполнено — список скрываем, оставляем короткое подтверждение. */
+.order__checklist-ready {
+  display: none;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.order__checklist.is-ready .order__checklist-title,
+.order__checklist.is-ready .order__checklist-list { display: none; }
+.order__checklist.is-ready .order__checklist-ready { display: block; }
+
+/* Ошибка отправки: заявка не ушла — говорим об этом прямо и даём телефон. */
+.order__form-error {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-2);
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
+  background: color-mix(in srgb, var(--danger) 8%, var(--paper));
+  color: var(--ink);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.order__form-error[hidden] { display: none; }
+
 /* ==========================================================================
    Success state — растягиваем на всю ширину формы и делаем визуально цельным
    ========================================================================== */
@@ -4242,39 +4196,19 @@ body.lightbox-open { overflow: hidden; }
   .order__phone-link { font-size: 17px; }
 }
 
-.mini-dial {
-  width: 184px; height: 184px;
-  margin: 0 auto;
-  display: grid;
-  place-items: center;
-  position: relative;
+/* Кнопка возврата к форме после успешной отправки. Светлая поверхность —
+   поэтому тёмная обводка, а не .btn--ghost (он рассчитан на тёмный фон). */
+.order__form-restart {
+  --bg: transparent;
+  --fg: var(--ink);
+  --br: var(--ink);
+  padding: 12px 20px;
+  font-size: 14px;
 }
-.mini-dial svg { width: 100%; height: 100%; }
-.mini-dial__number {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-family: var(--font-d);
-  font-weight: 800;
-  font-size: 40px;
-  letter-spacing: -0.04em;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
+.order__form-restart:hover {
+  --bg: var(--ink);
+  --fg: var(--paper);
 }
-
-.form-live-status {
-  margin-top: var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  background: color-mix(in srgb, var(--success) 10%, var(--paper));
-  border: 1px solid color-mix(in srgb, var(--success) 30%, transparent);
-  border-radius: var(--radius-2);
-  font-family: var(--font-m);
-  font-size: 13px;
-  color: var(--ink);
-  text-align: center;
-}
-.form-live-status strong { color: var(--ink); }
 
 /* ==========================================================================
    Hero 2.0 — trust-row под CTA + signature в правом нижнем углу
@@ -4651,6 +4585,37 @@ body.lightbox-open { overflow: hidden; }
 }
 .gallery__pane[hidden] { display: none; }
 
+/* Свёрнутая сетка: показываем первые 8 кадров, на широком экране — 10. */
+.gallery__grid.is-collapsed > .gallery__cell:nth-child(n + 9) { display: none; }
+@media (min-width: 1200px) {
+  .gallery__grid.is-collapsed > .gallery__cell:nth-child(n + 11) { display: none; }
+}
+.gallery__more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  margin: var(--space-5) auto 0;
+  padding: 14px 24px;
+  min-height: 48px;
+  background: transparent;
+  border: 1px solid var(--steel-2);
+  border-radius: var(--radius-pill);
+  color: var(--paper);
+  font-family: var(--font-d);
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.gallery__more:hover,
+.gallery__more:focus-visible {
+  border-color: var(--bolt);
+  color: var(--bolt);
+  outline: none;
+}
+.gallery__more[hidden] { display: none; }
+
 @media (max-width: 880px) {
   .gallery__tabs {
     /* margin-bottom не добавляем — вкладка плотно сидит на фото при
@@ -4663,11 +4628,14 @@ body.lightbox-open { overflow: hidden; }
     top: calc(var(--nav-h) + env(safe-area-inset-top));
   }
   .gallery__tab { padding: 12px 18px; font-size: 16px; min-height: 44px; }
-  .gallery__grid { grid-template-columns: repeat(2, 1fr); gap: var(--space-2); }
+  /* Планшет: три колонки вместо двух — секция короче почти на треть. */
+  .gallery__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
 }
 @media (max-width: 600px) {
   .gallery__pane-desc { font-size: 14.5px; line-height: 1.55; margin-bottom: var(--space-4); }
-  .gallery__cell-num { padding: 3px 7px; font-size: 10px; left: 8px; bottom: 8px; }
+  .gallery__cell-num { padding: 3px 7px; font-size: 12px; left: 8px; bottom: 8px; }
+  .gallery__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gallery__more { width: 100%; }
 }
 @media (max-width: 420px) {
   .gallery__tabs { gap: 8px; }
@@ -4687,3 +4655,70 @@ body.lightbox-open { overflow: hidden; }
 /* На мобиле центральная кнопка прячется вместе с нижней панелью; на десктопе
    big-play и так display:none при is-playing, поэтому правило не конфликтует. */
 .vp.is-playing.is-controls-hidden .vp__big-play { display: none; }
+
+/* ==========================================================================
+   Телефон и планшет: читаемость и тач-цели
+   --------------------------------------------------------------------------
+   Минимальный кегль — 12px, минимальный размер интерактивного элемента —
+   44px. Блок намеренно стоит последним: он перекрывает точечные значения
+   из ранних медиа-запросов, не переписывая их по одному.
+   ========================================================================== */
+@media (max-width: 880px) {
+  .hero__stats span,
+  .dial__unit,
+  .dial__label,
+  .ad-mark,
+  .field__label,
+  .field__helper,
+  .order__cta-note,
+  .form-trust__item,
+  .order__kit-price-hint,
+  .order__kit-gifts span,
+  .lightbox__counter,
+  .pick__card-callout,
+  .consent--compact .consent__text,
+  .scenario__fact,
+  .install__video-meta,
+  .vp__quality,
+  .vp__time,
+  .vp__big-play-sub,
+  .specs__compare-cell--head,
+  .gallery__cell-num,
+  .hero__trust-item,
+  .pick__card-tag,
+  .pick__card-price span,
+  .phone-country__btn span,
+  .order__checklist-title,
+  .pick__help-trust,
+  .pick__disclaimer,
+  .install__zoom-hint,
+  .footer__bottom,
+  .footer__notes,
+  .footer__brand-note,
+  .footer__col h4,
+  .footer__legal-title,
+  .footer__legal-list dt,
+  .ad-mark__tag,
+  .order__kit-label,
+  .vp__time-cur,
+  .vp__time-sep,
+  .vp__time-dur,
+  .vp__quality-label {
+    font-size: 12px;
+  }
+
+  /* Кнопки плеера: 44×44 вместо 32×32. */
+  .vp__btn { width: 44px; height: 44px; }
+  .vp__btn svg { width: 20px; height: 20px; }
+  .vp__quality { min-width: 44px; }
+  .phone-country__btn { min-height: 44px; }
+  .install__video-tab { min-height: 44px; }
+  .nav__brand { min-height: 44px; display: inline-flex; align-items: center; }
+  .footer a { min-height: 44px; display: inline-flex; align-items: center; }
+}
+
+@media (max-width: 600px) {
+  /* Громкость на телефоне — системная; слайдер в плеере только съедает место. */
+  .vp__volume { display: none; }
+  .vp__mute { margin-right: 0; }
+}
