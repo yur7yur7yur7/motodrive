@@ -1351,6 +1351,8 @@ summary:focus-visible {
 @media (max-width: 880px) {
   .footer__inner { gap: 32px; margin-bottom: 48px; }
   .footer__bottom { flex-direction: column; gap: 8px; align-items: flex-start; }
+  /* Сноска о стране производства — отдельной строкой, иначе слипается с описанием. */
+  .footer__brand-note { display: block; margin: 6px 0 0; }
 }
 @media (max-width: 600px) {
   .footer { padding: 56px 0 24px; padding-bottom: max(96px, calc(24px + env(safe-area-inset-bottom))); }
@@ -1752,6 +1754,8 @@ body.legal-page { background: var(--paper); color: var(--ink); }
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
 }
+/* Нечётная последняя карточка занимает строку целиком — иначе в сетке остаётся пустая ячейка. */
+.contacts__list > .contact:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .contact { display: flex; min-width: 0; }
 .contact__link {
   display: grid;
@@ -1788,10 +1792,6 @@ body.legal-page { background: var(--paper); color: var(--ink); }
   color: var(--ink);
 }
 .contact__icon svg { width: 24px; height: 24px; }
-.contact--telegram .contact__icon {
-  background: color-mix(in srgb, #2AABEE 16%, transparent);
-  color: #1A7FB5;
-}
 .contact--vk .contact__icon {
   background: color-mix(in srgb, #4A76A8 16%, transparent);
   color: #3B628B;
@@ -4215,7 +4215,11 @@ body.lightbox-open { overflow: hidden; }
   .vp__quality { min-width: 44px; }
   .install__video-tab { min-height: 44px; }
   .nav__brand { min-height: 44px; display: inline-flex; align-items: center; }
-  .footer a { min-height: 44px; display: inline-flex; align-items: center; }
+  /* Ссылки в колонках подвала обязаны остаться блочными: общее правило
+     .footer a с inline-flex слипает телефон, почту и мессенджеры в одну строку. */
+  .footer__col a { min-height: 44px; display: flex; align-items: center; }
+  .footer__legal-list dd a,
+  .footer--minimal a { min-height: 44px; display: inline-flex; align-items: center; }
 }
 
 @media (max-width: 600px) {

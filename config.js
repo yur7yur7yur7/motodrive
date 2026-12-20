@@ -8,6 +8,5 @@ window.WP_CONFIG = {
   phone: '+7 (981) 507-01-00',
   phoneHref: 'tel:+79815070100',
   email: 'Polovnikov11@bk.ru',
-  telegram: 'https://t.me/dukas666',
   vk: 'https://vk.ru/dukass666'
 };
