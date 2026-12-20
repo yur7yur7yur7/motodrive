@@ -172,10 +172,9 @@ a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transpar
 button, input, select { font: inherit; color: inherit; }
 button { -webkit-tap-highlight-color: transparent; cursor: pointer; }
 
-/* Галерейные кнопки-обёртки для фото: на iOS tap-вспышка выглядит
-   некрасиво, оставляем только тонкий outline через :focus-visible.
+/* Кнопки-обёртки для фото: на iOS tap-вспышка выглядит некрасиво,
+   оставляем только тонкий outline через :focus-visible.
    При активном нажатии — едва заметный scale-down, как feedback. */
-.gallery__cell:active img,
 .install__zoom:active img { transform: scale(0.985); }
 ul, ol { padding: 0; margin: 0; list-style: none; }
 h1, h2, h3, h4, p { margin: 0; }
@@ -721,6 +720,65 @@ summary:focus-visible {
   position: relative;
   z-index: 1;
 }
+/* Надзаголовок: что это за продукт — до цифр и обещаний. */
+.hero__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  margin: 0;
+  padding: 9px 16px 9px 14px;
+  border: 1px solid rgba(255, 212, 0, 0.34);
+  border-radius: 999px;
+  background: rgba(255, 212, 0, 0.10);
+  font-family: var(--font-m);
+  font-size: 14px;
+  line-height: 1.3;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--bolt);
+  text-wrap: balance;
+  opacity: 0;
+  animation: rise .8s cubic-bezier(.2,.7,.2,1) forwards;
+}
+.hero__eyebrow-mark {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bolt);
+  box-shadow: 0 0 0 4px rgba(255, 212, 0, 0.18);
+}
+/* Перенос внутри плашки включается только на узких экранах: текст идёт
+   в две строки, а плашка остаётся компактной и не растягивается на колонку. */
+.hero__eyebrow-br { display: none; }
+/* Название фирмы — отдельной строкой, в голосе фирменного логотипа:
+   тяжёлый курсив капсом и жёлтая «скоростная» полоса под надписью,
+   которая гаснет к правому краю. */
+.hero__brand {
+  display: inline-block;
+  margin: 16px 0 0;
+  font-family: var(--font-d);
+  font-weight: 800;
+  font-style: italic;
+  font-size: clamp(28px, 3.6vw, 44px);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--paper);
+  font-feature-settings: "ss01", "cv11";
+  opacity: 0;
+  animation: rise .8s .06s cubic-bezier(.2,.7,.2,1) forwards;
+}
+.hero__brand::after {
+  content: '';
+  display: block;
+  height: 3px;
+  margin-top: 9px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, var(--bolt) 0%, var(--bolt) 62%, rgba(255, 212, 0, 0) 100%);
+  transform: skewX(-12deg);
+}
 .hero__title {
   font-family: var(--font-d);
   font-weight: 800;
@@ -781,6 +839,114 @@ summary:focus-visible {
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--mute);
+}
+
+/* Плитка «запас хода»: подсказка выплывает из неё, дублирующей плашки под цифрами нет.
+   Открывается наведением и фокусом на мыши, нажатием — на тач-экранах. */
+.hero__stats { position: relative; z-index: 3; }
+.hero__stat--range { position: relative; }
+.hero__stat-tip {
+  position: relative;
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 14px 14px;
+  margin: -12px -14px 0;
+  border: 1px solid color-mix(in srgb, var(--bolt) 38%, transparent);
+  border-radius: var(--radius-2);
+  background: color-mix(in srgb, var(--bolt) 7%, transparent);
+  text-align: left;
+  transition: border-color var(--dur-fast) var(--ease-out),
+              background-color var(--dur-fast) var(--ease-out);
+}
+.hero__stat-tip:hover,
+.hero__stat--range.is-open .hero__stat-tip {
+  border-color: var(--bolt);
+  background: color-mix(in srgb, var(--bolt) 14%, transparent);
+}
+.hero__stat-tip-badge {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--bolt);
+  color: var(--ink-deep);
+  font-style: normal;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.hero__stat-tip-badge svg { width: 14px; height: 14px; }
+.hero__stat-tip:hover .hero__stat-tip-badge,
+.hero__stat--range.is-open .hero__stat-tip-badge { transform: scale(1.15); }
+
+.hero__stat-note {
+  --note-x: 0px;
+  --note-origin: 26px 0;
+  --tail-x: 22px;
+  position: absolute;
+  top: calc(100% + 12px);
+  left: -14px;
+  z-index: 5;
+  width: 340px;
+  max-width: calc(100vw - 2 * var(--gutter));
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--bolt) 55%, transparent);
+  border-left: 4px solid var(--bolt);
+  border-radius: var(--radius-2);
+  background: var(--steel);
+  box-shadow: 0 20px 44px -14px rgba(0, 0, 0, 0.7);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(var(--note-x), -10px) scale(.94);
+  transform-origin: var(--note-origin);
+  transition: opacity var(--dur-fast) var(--ease-out),
+              transform var(--dur-med) var(--ease-out),
+              visibility 0s linear var(--dur-med);
+}
+.hero__stat-note::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: var(--tail-x);
+  width: 10px;
+  height: 10px;
+  background: var(--steel);
+  border-left: 1px solid color-mix(in srgb, var(--bolt) 55%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--bolt) 55%, transparent);
+  transform: rotate(45deg);
+}
+.hero__stat-note p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: rgba(245, 242, 235, 0.82);
+}
+.hero__stat-note strong {
+  font-family: var(--font-d);
+  font-weight: 800;
+  color: var(--bolt);
+}
+.hero__stat--range.is-open .hero__stat-note {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate(var(--note-x), 0);
+  transition-delay: 0s;
+}
+@media (hover: hover) and (pointer: fine) {
+  .hero__stat--range:hover .hero__stat-note,
+  .hero__stat--range:focus-within .hero__stat-note {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translate(var(--note-x), 0);
+    transition-delay: 0s;
+  }
 }
 
 /* hero visual — dial */
@@ -939,6 +1105,7 @@ summary:focus-visible {
   .hero__ctas { flex-wrap: wrap; gap: 12px; }
   .hero__ctas .btn { flex: 1 1 220px; }
   .hero__lede { max-width: 560px; }
+  .hero__eyebrow-br { display: inline; }
 }
 
 /* Телефон: одна колонка, но порядок меняется — заголовок → видео → лид →
@@ -948,6 +1115,10 @@ summary:focus-visible {
   .hero { padding-top: 100px; padding-bottom: 48px; }
   .hero__grid { display: flex; flex-direction: column; gap: 0; }
   .hero__copy { display: contents; }
+  /* Плашка компактная и по центру — как заголовок и название фирмы. */
+  .hero__eyebrow { align-self: center; margin-bottom: 12px; font-size: 13px; letter-spacing: 0.08em; }
+  .hero__brand { margin: 0 0 12px; font-size: clamp(26px, 7.4vw, 34px); }
+  .hero__brand::after { height: 2px; margin-top: 7px; }
   .hero__title {
     order: 1;
     font-size: clamp(36px, 10.5vw, 48px);
@@ -967,15 +1138,31 @@ summary:focus-visible {
   .hero__ctas .btn::after { width: 18px; height: 18px; }
   .hero__trust { order: 5; margin-top: 24px; padding-top: 20px; gap: 8px; }
   .hero__trust-item { padding: 8px 12px; }
+  /* Приписка в плашке доставки — на свою строку, под основным текстом. */
+  .hero__trust-item { flex-wrap: wrap; row-gap: 2px; }
+  .hero__trust-note { flex: 1 0 100%; padding-left: 22px; }
   .hero__stats { order: 6; gap: 16px; padding-top: 24px; margin-top: 32px; }
   .hero__stats b { font-size: 26px; }
+  /* Плитка запаса хода: подсказка — по центру под плиткой, во всю ширину экрана. */
+  .hero__stat-tip { align-self: stretch; padding: 9px 6px 12px; margin: -10px -6px 0; }
+  .hero__stat-note {
+    --note-x: -50%;
+    --note-origin: 50% 0;
+    --tail-x: calc(50% - 5px);
+    left: 50%;
+    width: min(340px, calc(100vw - 2 * var(--gutter)));
+    padding: 12px 14px;
+  }
+  .hero__stat-note p { font-size: 14px; }
+  /* Значок — внутри плитки, чтобы не наезжать на соседнее число. */
+  .hero__stat-tip-badge { right: 6px; }
   .hero__chip { padding: 8px 12px; font-size: 12px; }
   .hero__chip--1 { left: -2%; top: 4%; }
   .hero__chip--2 { right: -2%; top: 42%; }
   .hero__chip--3 { left: 6%; bottom: 4%; }
   /* На мобиле сокращаем задержки анимации hero — они могут попасть в LCP
      на медленных телефонах и ощущаются как «лаг» перед текстом. */
-  .hero__title-line, .hero__lede, .hero__ctas, .hero__stats, .hero__trust {
+  .hero__eyebrow, .hero__brand, .hero__title-line, .hero__lede, .hero__ctas, .hero__stats, .hero__trust {
     animation-duration: .55s;
   }
   .hero__ticker { margin-top: 40px; padding: 12px 0; }
@@ -1083,6 +1270,16 @@ summary:focus-visible {
   font-size: 22px;
   letter-spacing: -0.01em;
 }
+/* Сноска под значением: условия, от которых зависит реальная цифра. */
+.specs__note {
+  margin: 10px 0 0;
+  font-family: var(--font-b);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: var(--mute-d);
+}
 @media (max-width: 880px) {
   /* Две колонки на планшете: «ярлык — значение» читается быстрее стопки. */
   .specs__row { grid-template-columns: 180px 1fr; gap: 20px; padding: 22px 0; }
@@ -1092,6 +1289,7 @@ summary:focus-visible {
   .specs__row { grid-template-columns: 1fr; gap: 6px; padding: 18px 0; }
   .specs__value { font-size: 17px; }
   .specs__label { font-size: 12px; }
+  .specs__note { margin-top: 8px; font-size: 13px; }
 }
 
 @media (max-width: 420px) {
@@ -1394,7 +1592,7 @@ summary:focus-visible {
     scroll-behavior: auto !important;
   }
   .reveal { opacity: 1; transform: none; }
-  .hero__title-line, .hero__lede, .hero__ctas, .hero__stats { opacity: 1; transform: none; }
+  .hero__eyebrow, .hero__brand, .hero__title-line, .hero__lede, .hero__ctas, .hero__stats { opacity: 1; transform: none; }
 }
 
 /* ==========================================================================
@@ -1665,57 +1863,39 @@ body.legal-page { background: var(--paper); color: var(--ink); }
   color: var(--mute-d);
 }
 .order__kit-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
   font-family: var(--font-d);
   font-weight: 700;
   font-size: 18px;
   line-height: 1.25;
   color: var(--ink);
 }
-.order__kit-gifts {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  list-style: none;
-  display: grid;
-  gap: var(--space-2);
-  background: color-mix(in srgb, var(--bolt) 6%, var(--surface-light));
-  border-radius: var(--radius-1);
-}
-.order__kit-gifts li {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-areas:
-    "star name"
-    ".    desc";
-  gap: 4px var(--space-3);
-  align-items: baseline;
-}
-.order__kit-gifts li::before {
-  content: "★";
-  grid-area: star;
-  color: var(--bolt);
+/* Подарок — в одну строку с названием комплекта, значок подарка вместо звездочки. */
+.order__kit-gift {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--bolt) 18%, transparent);
   font-family: var(--font-d);
-  font-size: 14px;
-  line-height: 1.5;
-}
-.order__kit-gifts b {
-  grid-area: name;
-  font-family: var(--font-d);
-  font-weight: 800;
-  font-size: 15px;
-  color: var(--ink);
-}
-.order__kit-gifts span {
-  grid-area: desc;
-  font-family: var(--font-b);
+  font-weight: 700;
   font-size: 13px;
-  color: var(--mute-d);
-  line-height: 1.4;
+  line-height: 1.3;
+  color: var(--ink);
+  white-space: nowrap;
 }
+.order__kit-gift-icon { width: 16px; height: 16px; flex: none; }
 .order__kit-price {
   display: grid;
   gap: 4px;
   text-align: right;
   white-space: nowrap;
+  /* Строка названия с подарком шире — цена уходит под неё и прижимается к правому краю. */
+  margin-left: auto;
 }
 .order__kit-price .order__kit-label { color: var(--mute-d); }
 .order__kit-price-value {
@@ -1836,13 +2016,11 @@ body.legal-page { background: var(--paper); color: var(--ink); }
     padding: var(--space-4);
   }
   .order__kit-meta { flex-direction: column; gap: var(--space-3); }
-  .order__kit-price { text-align: left; }
+  .order__kit-price { text-align: left; margin-left: 0; }
   .order__kit-name { font-size: 16px; }
   .order__kit-price-value { font-size: 22px; }
   .order__kit-price-hint { font-size: 11px; }
-  .order__kit-gifts { padding: var(--space-2) var(--space-3); }
-  .order__kit-gifts b { font-size: 13px; }
-  .order__kit-gifts span { font-size: 11.5px; }
+  .order__kit-gift { font-size: 12px; padding: 2px 9px 2px 7px; }
   .contact__link { padding: var(--space-4); }
   .contact__value { font-size: 17px; }
 }
@@ -2171,6 +2349,35 @@ body.lightbox-open { overflow: hidden; }
 .lightbox__counter-sep { color: var(--mute); margin: 0 6px; }
 .lightbox__counter [data-lightbox-current] { color: var(--bolt); }
 
+/* Подсказка про свайп — только на мобильных и только пока пользователь не полистал. */
+.lightbox__hint {
+  position: absolute;
+  left: 50%;
+  top: calc(max(14px, env(safe-area-inset-top)) + 40px);
+  transform: translateX(-50%);
+  z-index: 6;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  background: rgba(14, 17, 22, 0.78);
+  border: 1px solid var(--line);
+  font-family: var(--font-m);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--paper);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.lightbox__hint svg { width: 14px; height: 14px; flex: none; color: var(--bolt); }
+.lightbox__hint[hidden] { display: none; }
+@media (max-width: 600px) {
+  .lightbox__hint { display: inline-flex; }
+}
+
 .lightbox__thumbs {
   position: absolute;
   left: 0;
@@ -2320,10 +2527,20 @@ body.lightbox-open { overflow: hidden; }
   margin-bottom: var(--space-6);
 }
 
+/* Карточка варианта — кнопка: клик открывает лайтбокс с фото этого крепления.
+   Ссылкой на контакты она больше не является. */
 .pick__card {
   position: relative;
   display: flex;
   flex-direction: column;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
   background: linear-gradient(180deg, var(--steel) 0%, var(--steel-2) 100%);
   border: 1px solid var(--steel-2);
   border-radius: var(--radius-2);
@@ -2360,6 +2577,71 @@ body.lightbox-open { overflow: hidden; }
 }
 .pick__card:hover .pick__card-photo img { transform: scale(1.04); }
 
+/* Карусель фото в карточке: кадры листаются свайпом, лайтбокс открывать не нужно.
+   На десктопе в треке один кадр — обложка, листать нечего. */
+.pick__card-track {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.pick__card-track::-webkit-scrollbar { display: none; }
+.pick__card-photo .pick__card-slide {
+  position: static;
+  inset: auto;
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  scroll-snap-align: center;
+  transform: none;
+}
+/* Счётчик кадров и подсказка про свайп — только на мобильных. */
+.pick__card-count,
+.pick__card-swipe { display: none; }
+.pick__card-count {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 3;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(14, 17, 22, 0.72);
+  border: 1px solid var(--line);
+  font-family: var(--font-m);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--paper);
+  pointer-events: none;
+}
+.pick__card-swipe {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 3;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(14, 17, 22, 0.72);
+  border: 1px solid var(--line);
+  font-family: var(--font-m);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--paper);
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.pick__card-swipe svg { width: 14px; height: 14px; flex: none; }
+
 .pick__card-num {
   position: absolute;
   top: 16px;
@@ -2384,17 +2666,15 @@ body.lightbox-open { overflow: hidden; }
   box-shadow: 0 6px 18px rgba(79, 182, 226, 0.30);
 }
 
+/* Подпись кронштейна живёт в подвале карточки, а не поверх фото —
+   снимок привода остаётся полностью открытым. */
 .pick__card-callout {
-  position: absolute;
-  bottom: 14px;
-  left: 14px;
+  align-self: flex-start;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 7px 12px 7px 10px;
   background: rgba(14, 17, 22, 0.78);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   font-family: var(--font-m);
@@ -2402,7 +2682,6 @@ body.lightbox-open { overflow: hidden; }
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--paper);
-  z-index: 3;
   white-space: nowrap;
 }
 .pick__card-callout--alt {
@@ -2419,6 +2698,21 @@ body.lightbox-open { overflow: hidden; }
   background: var(--signal);
   box-shadow: 0 0 8px var(--signal);
 }
+
+/* Подсказка про фото: карточка целиком открывает лайтбокс с кадрами варианта. */
+.pick__card-photos {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  margin-top: 2px;
+  font-family: var(--font-m);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bolt);
+}
+.pick__card-photos svg { width: 15px; height: 15px; flex: none; }
 
 /* === Body === */
 .pick__card-body {
@@ -2485,18 +2779,6 @@ body.lightbox-open { overflow: hidden; }
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
-.pick__card-arrow {
-  font-family: var(--font-d);
-  font-weight: 700;
-  font-size: 14px;
-  color: var(--bolt);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  transition: gap var(--dur-fast) var(--ease-out);
-}
-.pick__card:hover .pick__card-arrow { gap: var(--space-3); }
-.pick__card-arrow::after { content: '→'; }
 
 /* === Подсказка по выбору крепления → памятка с фото ===
    Кнопка отвечает на вопрос «какое крепление подойдёт»: значки A/B повторяют
@@ -2599,140 +2881,6 @@ body.lightbox-open { overflow: hidden; }
   transform: translateX(3px);
 }
 
-/* === Gifts row (общий для обоих вариантов) === */
-.pick__gifts {
-  display: grid;
-  grid-template-columns: 220px 1fr;
-  gap: var(--space-5);
-  padding: var(--space-5);
-  margin-bottom: var(--space-6);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--bolt) 8%, transparent), transparent 90%),
-    var(--steel);
-  border: 1px solid color-mix(in srgb, var(--bolt) 18%, var(--line));
-  border-radius: var(--radius-2);
-  align-items: center;
-}
-.pick__gifts-label {
-  font-family: var(--font-d);
-  font-weight: 800;
-  font-size: 18px;
-  line-height: 1.15;
-  color: var(--paper);
-  letter-spacing: -0.01em;
-}
-.pick__gifts-list {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-4);
-}
-.pick__gifts-list li {
-  display: grid;
-  grid-template-columns: 40px 1fr;
-  gap: var(--space-3);
-  align-items: center;
-}
-.pick__gifts-list li > div { min-width: 0; }
-.pick__gifts-icon {
-  position: relative;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-1);
-  background: color-mix(in srgb, var(--bolt) 14%, transparent);
-  color: var(--bolt);
-  flex: none;
-}
-.pick__gifts-icon svg {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 22px;
-  height: 22px;
-  display: block;
-}
-.pick__gifts-list b {
-  display: block;
-  font-family: var(--font-d);
-  font-weight: 700;
-  font-size: 14px;
-  color: var(--paper);
-}
-.pick__gifts-list span {
-  display: block;
-  font-size: 12px;
-  line-height: 1.45;
-  color: rgba(245, 242, 235, 0.65);
-  margin-top: 2px;
-}
-
-/* === Help block === */
-.pick__help {
-  display: grid;
-  grid-template-columns: 56px 1fr 1fr;
-  gap: var(--space-5);
-  padding: var(--space-6);
-  background: var(--steel-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-2);
-  align-items: start;
-  margin-bottom: var(--space-6);
-}
-.pick__help-icon {
-  width: 56px; height: 56px;
-  display: grid;
-  place-items: center;
-  background: color-mix(in srgb, var(--bolt) 14%, transparent);
-  color: var(--bolt);
-  border-radius: 50%;
-  margin-top: 4px;
-}
-.pick__help-icon svg { width: 32px; height: 32px; }
-.pick__help-text-col { display: flex; flex-direction: column; gap: var(--space-3); }
-.pick__help-title {
-  font-family: var(--font-d);
-  font-weight: 800;
-  font-size: clamp(22px, 2.6vw, 30px);
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  margin: 0;
-}
-.pick__help-text {
-  font-size: var(--fs-body);
-  line-height: 1.55;
-  color: rgba(245, 242, 235, 0.75);
-  margin: 0;
-}
-.pick__help-trust {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-family: var(--font-m);
-  font-size: var(--fs-mono-sm);
-  color: var(--mute);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-.pick__help-trust::before {
-  content: '';
-  width: 8px; height: 8px;
-  border-radius: 50%;
-  background: var(--success);
-  box-shadow: 0 0 8px var(--success);
-}
-.pick__help-actions {
-  display: grid;
-  gap: var(--space-3);
-  align-content: start;
-}
-.pick__help-actions .btn {
-  padding: 16px 22px;
-  font-size: 15px;
-  min-height: 54px;
-  border-radius: 14px;
-}
-.pick__help-actions .btn::after { width: 16px; height: 16px; }
-
-
 /* === Tip & disclaimer === */
 .pick__tip {
   margin-top: var(--space-6);
@@ -2747,26 +2895,12 @@ body.lightbox-open { overflow: hidden; }
 /* Подсказка лежит на тёмной секции: выделенный текст — жёлтым, иначе он не читается. */
 .pick__tip strong { color: var(--bolt); font-family: var(--font-d); font-weight: 800; }
 
-.pick__disclaimer {
-  margin-top: var(--space-3);
-  font-family: var(--font-m);
-  font-size: var(--fs-mono-sm);
-  color: var(--mute);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
 /* === Breakpoints === */
-@media (max-width: 1100px) {
-  .pick__gifts { grid-template-columns: 1fr; gap: var(--space-4); }
-}
 
 @media (max-width: 880px) {
   .pick { padding: var(--space-8) 0; }
   /* Две карточки рядом до 600px: блок не раздувает страницу на планшете. */
   .pick__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
-  .pick__help { grid-template-columns: 1fr; gap: var(--space-4); padding: var(--space-5); }
-  .pick__help-icon { margin: 0; }
 }
 
 @media (max-width: 600px) {
@@ -2776,11 +2910,14 @@ body.lightbox-open { overflow: hidden; }
   /* Карточка на mobile — фото уходит в полноэкранный постер,
      затем контент-блок. */
   .pick__card-photo { aspect-ratio: 16 / 10; }
+  /* Привод упирается в верх и низ кадра — уменьшаем фото, чтобы он целиком
+     помещался внутри плашки. */
+  .pick__card-photo img { padding: 5%; }
+  .pick__card-count { display: block; }
+  .pick__card-swipe { display: inline-flex; }
+  .pick__card.is-swiped .pick__card-swipe { opacity: 0; }
   .pick__card-body { padding: var(--space-4); gap: var(--space-2); }
   .pick__card-name { font-size: 22px; }
-  .pick__help { padding: var(--space-4); border-radius: var(--radius-2); }
-  .pick__help-title { font-size: 20px; }
-  .pick__gifts { padding: var(--space-4); }
   .pick__mount-cta { display: flex; width: 100%; gap: var(--space-3); padding: 12px 14px; }
   .pick__mount-cta-label { font-size: 15px; }
   .pick__mount-cta-arrow { width: 34px; height: 34px; }
@@ -2797,7 +2934,6 @@ body.lightbox-open { overflow: hidden; }
   .pick__card { transition: none; }
   .pick__card:hover { transform: none; }
   .pick__card-photo img { transition: none; }
-  .pick__card-arrow { transition: none; }
   .pick__mount-cta { transition: none; }
   .pick__mount-cta:hover { transform: none; }
   .pick__mount-cta-badge, .pick__mount-cta-arrow { transition: none; }
@@ -3005,124 +3141,7 @@ body.lightbox-open { overflow: hidden; }
   z-index: 1;
   margin-bottom: var(--space-3);
 }
-.install__video-meta {
-  display: inline-flex;
-  align-items: center;
-  margin: 0;
-  padding: 8px 14px;
-  background: rgba(14,17,22,0.72);
-  border: 1px solid var(--steel-2);
-  border-radius: 999px;
-  font-family: var(--font-m);
-  font-size: var(--fs-mono-sm);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--mute);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  max-width: 100%;
-}
-.install__video-meta strong { color: var(--paper); font-weight: 700; }
-.install__video-foot {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: 0 var(--space-5) var(--space-5);
-}
-.install__video-foot[hidden] { display: none; }
 
-/* === Инструкция в картинках → картинка в лайтбоксе ===
-   Тот же рецепт, что у памятки по креплению: стальная плашка, жёлтая рамка
-   и стрелка в круге. Вместо бейджей A/B — значок увеличения. */
-.install__guide-cta {
-  display: inline-flex;
-  align-items: center;
-  text-align: left;
-  gap: var(--space-4);
-  max-width: 100%;
-  padding: 10px 18px 10px 14px;
-  background: linear-gradient(180deg, var(--steel) 0%, var(--steel-2) 100%);
-  border: 1px solid color-mix(in srgb, var(--bolt) 32%, var(--steel-2));
-  border-radius: var(--radius-2);
-  color: var(--paper);
-  transition:
-    border-color var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-out),
-    box-shadow var(--dur-fast) var(--ease-out);
-}
-.install__guide-cta:hover {
-  border-color: var(--bolt);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-3);
-}
-.install__guide-cta:focus-visible {
-  outline: 2px solid var(--bolt);
-  outline-offset: 4px;
-}
-.install__guide-cta-icon {
-  flex: none;
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--bolt);
-  color: var(--ink-deep);
-}
-.install__guide-cta-icon svg { width: 18px; height: 18px; }
-.install__guide-cta-text {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-.install__guide-cta-label {
-  font-family: var(--font-d);
-  font-weight: 700;
-  font-size: 16px;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-}
-.install__guide-cta-note {
-  font-family: var(--font-m);
-  font-size: var(--fs-mono-sm);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--mute);
-}
-.install__guide-cta-arrow {
-  flex: none;
-  width: 38px;
-  height: 38px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  font-family: var(--font-d);
-  font-size: 17px;
-  line-height: 1;
-  color: var(--bolt);
-  transition:
-    transform var(--dur-fast) var(--ease-out),
-    background-color var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
-}
-.install__guide-cta:hover .install__guide-cta-arrow {
-  background: var(--bolt);
-  border-color: var(--bolt);
-  color: var(--ink-deep);
-  transform: translateX(3px);
-}
-@media (prefers-reduced-motion: reduce) {
-  .install__guide-cta { transition: none; }
-  .install__guide-cta:hover { transform: none; }
-  .install__guide-cta-arrow { transition: none; }
-}
 @media (max-width: 600px) {
   .install__video { margin: var(--space-6) 0 var(--space-5); border-radius: var(--radius-2); }
   .install__video-head {
@@ -3139,11 +3158,6 @@ body.lightbox-open { overflow: hidden; }
     font-size: 13px;
     min-height: 40px;
   }
-  .install__video-meta { font-size: 11px; padding: 6px 12px; align-self: flex-start; }
-  .install__video-foot { flex-direction: column; align-items: stretch; padding: 0 var(--space-4) var(--space-4); }
-  .install__guide-cta { display: flex; width: 100%; gap: var(--space-3); padding: 12px 14px; }
-  .install__guide-cta-label { font-size: 15px; }
-  .install__guide-cta-arrow { width: 34px; height: 34px; }
   .install__video-pane { margin-bottom: var(--space-2); }
 }
 
@@ -3509,6 +3523,25 @@ body.lightbox-open { overflow: hidden; }
 }
 .vp--hero .vp__big-play-icon { width: 88px; height: 88px; }
 .vp--hero .vp__big-play-icon svg { width: 40px; height: 40px; margin-left: 4px; }
+/* Hero: кнопка «Смотреть проморолик» не должна прятать обложку —
+   затемнение снимаем, круг делаем полупрозрачным. */
+.vp--hero .vp__big-play::before {
+  background: linear-gradient(180deg, rgba(10, 12, 16, 0) 0%, rgba(10, 12, 16, 0.14) 100%);
+}
+.vp--hero .vp__big-play:hover::before {
+  background: linear-gradient(180deg, rgba(10, 12, 16, 0.03) 0%, rgba(10, 12, 16, 0.2) 100%);
+}
+.vp--hero .vp__big-play-icon {
+  background: color-mix(in srgb, var(--vp-accent) 36%, transparent);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2), 0 0 0 6px rgba(255, 212, 0, 0.1);
+}
+.vp--hero .vp__big-play:hover .vp__big-play-icon {
+  background: color-mix(in srgb, var(--vp-accent) 52%, transparent);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.26), 0 0 0 8px rgba(255, 212, 0, 0.16);
+}
+.vp--hero .vp__big-play-text {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8), 0 2px 14px rgba(0, 0, 0, 0.55);
+}
 .vp--hero .vp__fs { display: none; }
 .vp--hero .vp__volume { width: 44px; }
 .vp--hero .vp__time { min-width: 0; font-size: 11.5px; gap: 2px; }
@@ -3670,7 +3703,7 @@ body.lightbox-open { overflow: hidden; }
   }
 }
 
-/* (блок .reviews-trust/.trust-counter удалён — метрики 500 Вт / 65 км /
+/* (блок .reviews-trust/.trust-counter удалён — метрики 500W / 65 км /
    45 км/ч / 1 год дублировали hero stats и блок trust в карточках модели) */
 
 /* ==========================================================================
@@ -3775,6 +3808,12 @@ body.lightbox-open { overflow: hidden; }
   color: var(--bolt);
   font-weight: 800;
   font-size: 14px;
+}
+/* Приписка внутри плашки — тихим текстом, без капса. */
+.hero__trust-note {
+  color: var(--mute);
+  text-transform: none;
+  letter-spacing: 0.02em;
 }
 
 .hero__bg-num {
@@ -3977,184 +4016,6 @@ body.lightbox-open { overflow: hidden; }
 
 /* (Step number Firefox fallback уже в основном блоке выше) */
 
-/* ==========================================================================
-   Gallery — фото из каталога (активная / пассивная)
-   ========================================================================== */
-.gallery__tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  /* Убираем нижний margin у табов — раньше 28px зазора между вкладкой
-     и фотогалереей выглядели как «отдельная зона». Теперь таб плотно
-     сидит на фотографиях и при скролле буквально висит над ними;
-     spacing при нахождении в начале секции обеспечивает
-     margin-top на .gallery__grid (см. ниже). */
-  margin: 0;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--steel-2);
-  /* Sticky к верхней границе секции — приклеиваются к nav (--nav-h).
-     z-index ниже, чем у nav (50) и sticky-CTA (45) — корректное наслоение:
-     nav сверху, tabs под ним, sticky-CTA при появлении внизу страницы.
-     Подложка добавляется классом .is-pinned (см. JS).
-     Рецепт подложки — как у .nav.is-scrolled:
-     rgba(14,17,22,0.85) + blur(12px) + тонкая нижняя линия var(--line). */
-  position: sticky;
-  top: var(--nav-h);
-  z-index: 30;
-  background: transparent;
-  border-bottom: 1px solid transparent;
-  transition: background 0.3s ease, border-color 0.3s ease, backdrop-filter 0.3s ease;
-}
-.gallery__tabs.is-pinned {
-  background: rgba(14, 17, 22, 0.85);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-bottom-color: var(--line);
-}
-.gallery__tab {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 10px;
-  padding: 14px 22px;
-  background: transparent;
-  border: 1px solid var(--steel-2);
-  border-radius: var(--radius-pill);
-  color: var(--paper);
-  font-family: var(--font-d);
-  font-weight: 700;
-  font-size: 18px;
-  letter-spacing: -0.01em;
-  cursor: pointer;
-  transition: border-color var(--dur-fast) var(--ease-out),
-              background var(--dur-fast) var(--ease-out),
-              color var(--dur-fast) var(--ease-out);
-}
-.gallery__tab:hover {
-  border-color: var(--bolt);
-}
-.gallery__tab.is-active {
-  background: var(--bolt);
-  border-color: var(--bolt);
-  color: var(--ink);
-}
-.gallery__tab-count {
-  font-family: var(--font-m);
-  font-weight: 500;
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  padding: 3px 8px;
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, currentColor 14%, transparent);
-}
-
-.gallery__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: var(--space-3);
-  /* Описания под вкладками убраны — отступ до фотографий держим здесь. */
-  margin-top: var(--space-6);
-}
-.gallery__cell {
-  position: relative;
-  display: block;
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  padding: 0;
-  overflow: hidden;
-  background: var(--steel);
-  border: 1px solid var(--steel-2);
-  border-radius: var(--radius-2);
-  cursor: zoom-in;
-}
-.gallery__cell img {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-  border-radius: 0;
-  transition: transform var(--dur-med) var(--ease-out);
-}
-.gallery__cell:hover img,
-.gallery__cell:focus-visible img {
-  transform: scale(1.04);
-}
-.gallery__cell-num {
-  position: absolute;
-  left: var(--space-3);
-  bottom: var(--space-3);
-  padding: 4px 8px;
-  font-family: var(--font-m);
-  font-size: 11px;
-  letter-spacing: 0.10em;
-  text-transform: uppercase;
-  color: var(--bolt);
-  background: rgba(14, 17, 22, 0.78);
-  border-radius: var(--radius-1);
-  pointer-events: none;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-}
-.gallery__pane[hidden] { display: none; }
-
-/* Свёрнутая сетка: показываем первые 8 кадров, на широком экране — 10. */
-.gallery__grid.is-collapsed > .gallery__cell:nth-child(n + 9) { display: none; }
-@media (min-width: 1200px) {
-  .gallery__grid.is-collapsed > .gallery__cell:nth-child(n + 11) { display: none; }
-}
-.gallery__more {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: fit-content;
-  margin: var(--space-5) auto 0;
-  padding: 14px 24px;
-  min-height: 48px;
-  background: transparent;
-  border: 1px solid var(--steel-2);
-  border-radius: var(--radius-pill);
-  color: var(--paper);
-  font-family: var(--font-d);
-  font-weight: 700;
-  font-size: 15px;
-  cursor: pointer;
-  transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
-}
-.gallery__more:hover,
-.gallery__more:focus-visible {
-  border-color: var(--bolt);
-  color: var(--bolt);
-  outline: none;
-}
-.gallery__more[hidden] { display: none; }
-
-@media (max-width: 880px) {
-  .gallery__tabs {
-    /* margin-bottom не добавляем — вкладка плотно сидит на фото при
-       скролле; spacing до фотографий обеспечивает margin-top
-       на .gallery__grid (см. базовое правило). */
-    padding: 10px 0;
-    gap: var(--space-2);
-    /* На mobile учитываем safe-area-top — табы приклеиваются под nav
-       с учётом notch. top считается как высота nav + safe-area. */
-    top: calc(var(--nav-h) + env(safe-area-inset-top));
-  }
-  .gallery__tab { padding: 12px 18px; font-size: 16px; min-height: 44px; }
-  /* Планшет: три колонки вместо двух — секция короче почти на треть. */
-  .gallery__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
-}
-@media (max-width: 600px) {
-  .gallery__grid { margin-top: var(--space-4); }
-  .gallery__cell-num { padding: 3px 7px; font-size: 12px; left: 8px; bottom: 8px; }
-  .gallery__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .gallery__more { width: 100%; }
-}
-@media (max-width: 420px) {
-  .gallery__tabs { gap: 8px; }
-  .gallery__tab { padding: 10px 14px; font-size: 14.5px; }
-  .gallery__tab-count { display: none; }
-  .gallery__grid { gap: 6px; }
-}
-
 /* Скрытие контролов по таймауту бездействия во время воспроизведения.
    При паузе класс is-controls-hidden не ставится — контролы остаются. */
 .vp.is-playing.is-controls-hidden .vp__controls,
@@ -4180,21 +4041,17 @@ body.lightbox-open { overflow: hidden; }
   .dial__label,
   .ad-mark,
   .order__kit-price-hint,
-  .order__kit-gifts span,
   .lightbox__counter,
   .pick__card-callout,
+  .pick__card-photos,
   .scenario__fact,
-  .install__video-meta,
   .vp__quality,
   .vp__time,
   .vp__big-play-sub,
   .specs__compare-cell--head,
-  .gallery__cell-num,
   .hero__trust-item,
   .pick__card-tag,
   .pick__card-price span,
-  .pick__help-trust,
-  .pick__disclaimer,
   .install__zoom-hint,
   .footer__bottom,
   .footer__notes,

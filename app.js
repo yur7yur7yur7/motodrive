@@ -26,52 +26,6 @@
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
-  /* ---------- Gallery: sticky tab-list with blur background ----------
-     При скролле табы приклеиваются к верхней границе (под nav) и
-     остаются на виду, пока видна секция #gallery. Когда пользователь
-     доскролливает до конца секции — табы естественно «уезжают» с
-     остальным контентом (sticky внутри секции).
-
-     Раннее решение через IntersectionObserver страдало от классического
-     бага: при первом скролле вниз браузер пропускает промежуточные
-     состояния (ratio прыгает с 0 на 1 за один кадр), и callback с
-     `isPinned=true` не успевает выставиться. При обратном скролле
-     вверх секция полностью видна (ratio=1), observer срабатывает,
-     и класс наконец-то навешивается. Это и было «подложка появляется
-     только после скролла вниз-вверх».
-
-     Решение — rAF-throttled scroll-handler с прямым getBoundingClientRect.
-     Запрашиваем rect на каждом animation frame, и нет зависимости
-     от того, какие threshold'ы прошёл IO. */
-  const gallery = document.getElementById('gallery');
-  const pinTabs = gallery ? gallery.querySelector('.gallery__tabs') : null;
-  if (gallery && pinTabs) {
-    let rafQueued = false;
-    let lastPinned = null;
-    const updateGalleryPin = () => {
-      rafQueued = false;
-      const navH = nav ? nav.offsetHeight : 64;
-      const rect = gallery.getBoundingClientRect();
-      // pin = верх секции ушёл за nav. Sticky-position сам обеспечит
-      // отлипание у низа секции — табы физически упираются в top.
-      const isPinned = rect.top <= navH;
-      // Тогглим класс только при реальном изменении — избегаем лишних
-      // reflow и срабатывания transition на каждом кадре.
-      if (isPinned !== lastPinned) {
-        lastPinned = isPinned;
-        pinTabs.classList.toggle('is-pinned', isPinned);
-      }
-    };
-    const onScrollGallery = () => {
-      if (rafQueued) return;
-      rafQueued = true;
-      requestAnimationFrame(updateGalleryPin);
-    };
-    window.addEventListener('scroll', onScrollGallery, { passive: true });
-    window.addEventListener('resize', onScrollGallery, { passive: true });
-    updateGalleryPin();
-  }
-
   /* ---------- mobile nav toggle ---------- */
   const closeMobileNav = () => {
     if (!mobileNav || !burger) return;
@@ -121,7 +75,7 @@
 
   /* ---------- reveal on scroll (IntersectionObserver) ---------- */
   const revealTargets = document.querySelectorAll(
-    '.section__head, .pick__card, .pick__mount-cta, .pick__help, .pick__gifts, .specs__row, .step, .scenario, .order__head, .contacts, .reviews, .footer__inner, .install__video, .specs__compare'
+    '.section__head, .pick__card, .pick__mount-cta, .specs__row, .step, .scenario, .order__head, .contacts, .reviews, .footer__inner, .install__video, .specs__compare'
   );
   revealTargets.forEach((el) => el.classList.add('reveal'));
 
@@ -940,7 +894,6 @@
   if (videoRoot) {
     const tabs = videoRoot.querySelectorAll('.install__video-tab');
     const panes = videoRoot.querySelectorAll('.install__video-pane');
-    const metas = videoRoot.querySelectorAll('[data-install-meta-for]');
 
     tabs.forEach((tab) => {
       tab.addEventListener('click', () => {
@@ -964,14 +917,6 @@
                Достаём сам <video> через querySelector, чтобы вызвать pause(). */
             const v = panePlayer && panePlayer.querySelector('.vp__el');
             if (v) v.pause();
-          }
-        });
-
-        metas.forEach((m) => {
-          if (m.getAttribute('data-install-meta-for') === targetId) {
-            m.removeAttribute('hidden');
-          } else {
-            m.setAttribute('hidden', '');
           }
         });
       });
@@ -998,8 +943,9 @@
   }
 
   /* ---------- Lightbox: клик по [data-zoom-src] открывает на полный экран ----------
-     Одиночный режим (по умолчанию): одна картинка, без навигации.
-     Групповой режим (data-zoom-group): навигация prev/next, счётчик и миниатюры. */
+     Одиночный режим: одна картинка, без навигации.
+     Групповой режим (фото варианта, openGroupLightbox): навигация prev/next,
+     счётчик и миниатюры. */
   const lightbox = document.getElementById('lightbox');
   const lightboxImg = lightbox ? lightbox.querySelector('.lightbox__img') : null;
   const lightboxClose = lightbox ? lightbox.querySelector('.lightbox__close') : null;
@@ -1009,6 +955,7 @@
   const lightboxCounterCur = lightbox ? lightbox.querySelector('[data-lightbox-current]') : null;
   const lightboxCounterTot = lightbox ? lightbox.querySelector('[data-lightbox-total]') : null;
   const lightboxThumbs = lightbox ? lightbox.querySelector('[data-lightbox-thumbs]') : null;
+  const lightboxHint = lightbox ? lightbox.querySelector('[data-lightbox-hint]') : null;
   let lastFocus = null;
   let lbGroup = null;     /* { items: [...], index: number } или null */
   let lbTouchX = null;    /* для свайпа */
@@ -1059,6 +1006,7 @@
       btn.appendChild(img);
       btn.addEventListener('click', () => {
         lbGroup.index = i;
+        if (lightboxHint) lightboxHint.hidden = true;
         renderLightbox();
       });
       lightboxThumbs.appendChild(btn);
@@ -1069,29 +1017,18 @@
     if (!lbGroup || lbGroup.items.length < 2) return;
     const len = lbGroup.items.length;
     lbGroup.index = ((lbGroup.index + delta) % len + len) % len;
+    if (lightboxHint) lightboxHint.hidden = true;
     renderLightbox();
   };
 
   const openLightbox = (src, alt, trigger) => {
     if (!lightbox || !lightboxImg) return;
     lastFocus = trigger || document.activeElement;
-    const groupName = trigger && trigger.dataset.zoomGroup;
-    if (groupName) {
-      /* В группу попадают только видимые кадры: свёрнутые «показать ещё»
-         и кадры из скрытой вкладки в навигацию не должны попадать. */
-      const items = Array.from(document.querySelectorAll(`[data-zoom-group="${groupName}"]`))
-        .filter((el) => el.offsetParent !== null);
-      const index = items.indexOf(trigger);
-      lbGroup = { items, index: index >= 0 ? index : 0 };
-      setNavVisible(true);
-      buildThumbs();
-      renderLightbox();
-    } else {
-      lbGroup = null;
-      setNavVisible(false);
-      lightboxImg.src = src;
-      lightboxImg.alt = alt || '';
-    }
+    lbGroup = null;
+    setNavVisible(false);
+    if (lightboxHint) lightboxHint.hidden = true;
+    lightboxImg.src = src;
+    lightboxImg.alt = alt || '';
     lightbox.hidden = false;
     document.body.classList.add('lightbox-open');
     (lightboxClose || lightbox).focus();
@@ -1102,23 +1039,143 @@
     lightbox.hidden = true;
     document.body.classList.remove('lightbox-open');
     lbGroup = null;
+    if (lightboxHint) lightboxHint.hidden = true;
     if (lightboxThumbs) lightboxThumbs.innerHTML = '';
     if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus();
   };
 
-  /* Кешируем миниатюру (для быстрого рендера) — production-quality */
+  /* Одиночные изображения: памятка по выбору крепления, инструкция по батарее и т. п. */
   document.querySelectorAll('[data-zoom-src]').forEach((btn) => {
-    /* у gallery-ячеек thumb уже есть рядом — подсунем его как миниатюру */
-    if (!btn.dataset.zoomThumb) {
-      const innerImg = btn.querySelector('img');
-      if (innerImg && innerImg.src) btn.dataset.zoomThumb = innerImg.src;
-    }
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
       openLightbox(btn.dataset.zoomSrc, btn.dataset.zoomAlt, btn);
     });
   });
+
+  /* ---------- Фото варианта: карусель в карточке + лайтбокс ----------
+     Набор кадров собирается на лету из img/gallery/<вариант>/{full,thumb}/:
+     количество задаётся data-photo-count на карточке, нумерация — 01…NN.
+     На мобильных кадры листаются свайпом прямо в карточке, на десктопе
+     карточка показывает только обложку. */
+  const openGroupLightbox = (items, trigger, startIndex) => {
+    if (!lightbox || !lightboxImg || !items || !items.length) return;
+    lastFocus = trigger || document.activeElement;
+    const index = Math.min(Math.max(startIndex | 0, 0), items.length - 1);
+    lbGroup = { items, index };
+    setNavVisible(true);
+    buildThumbs();
+    renderLightbox();
+    if (lightboxHint) lightboxHint.hidden = false;
+    lightbox.hidden = false;
+    document.body.classList.add('lightbox-open');
+    (lightboxClose || lightbox).focus();
+  };
+
+  const photoSets = {
+    active: { label: 'крепление к подножкам', dir: './img/gallery/active' },
+    passive: { label: 'крепление к раме', dir: './img/gallery/passive' },
+  };
+
+  const buildPhotoSet = (name, count) => {
+    const set = photoSets[name];
+    if (!set || !(count > 0)) return [];
+    const items = [];
+    for (let i = 1; i <= count; i++) {
+      const num = String(i).padStart(2, '0');
+      items.push({
+        dataset: {
+          zoomSrc: set.dir + '/full/' + name + '-' + num + '.webp',
+          zoomThumb: set.dir + '/thumb/' + name + '-' + num + '.webp',
+          zoomAlt: 'Электроприставка Wheel Pilots, ' + set.label + ' — фото №' + num + ' из каталога',
+        },
+      });
+    }
+    return items;
+  };
+
+  const photoCards = Array.from(document.querySelectorAll('[data-photo-set]'));
+  const carouselQuery = window.matchMedia('(max-width: 600px)');
+
+  /* Мобильная карусель: докладываем кадры варианта в трек карточки.
+     На десктопе в треке остаётся одна обложка. */
+  const syncCardSlides = () => {
+    const isMobile = carouselQuery.matches;
+    photoCards.forEach((card) => {
+      const track = card.querySelector('[data-photo-track]');
+      const counter = card.querySelector('[data-photo-counter]');
+      if (!track) return;
+      track.querySelectorAll('[data-generated]').forEach((el) => el.remove());
+      const name = card.dataset.photoSet;
+      const count = parseInt(card.dataset.photoCount, 10) || 0;
+      if (isMobile && count > 0) {
+        for (let i = 1; i <= count; i++) {
+          const num = String(i).padStart(2, '0');
+          const img = document.createElement('img');
+          img.className = 'pick__card-slide';
+          img.dataset.generated = 'true';
+          img.loading = 'lazy';
+          img.alt = '';
+          img.src = './img/gallery/' + name + '/thumb/' + name + '-' + num + '.webp';
+          track.appendChild(img);
+        }
+      }
+      track.scrollLeft = 0;
+      card.dataset.slideIndex = '0';
+      card.classList.remove('is-swiped');
+      if (counter) {
+        counter.textContent = '1 / ' + track.querySelectorAll('.pick__card-slide').length;
+      }
+    });
+  };
+
+  photoCards.forEach((card) => {
+    const track = card.querySelector('[data-photo-track]');
+    const counter = card.querySelector('[data-photo-counter]');
+
+    const open = () => {
+      const items = buildPhotoSet(card.dataset.photoSet, parseInt(card.dataset.photoCount, 10) || 0);
+      const cover = card.querySelector('.pick__card-slide');
+      const all = cover
+        ? [{
+            dataset: {
+              zoomSrc: cover.getAttribute('src'),
+              zoomThumb: cover.getAttribute('src'),
+              zoomAlt: cover.getAttribute('alt') || '',
+            },
+          }].concat(items)
+        : items;
+      openGroupLightbox(all, card, parseInt(card.dataset.slideIndex, 10) || 0);
+    };
+
+    card.addEventListener('click', (e) => { e.preventDefault(); open(); });
+    card.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      open();
+    });
+
+    if (!track) return;
+    let queued = false;
+    track.addEventListener('scroll', () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        const width = track.clientWidth || 1;
+        const index = Math.round(track.scrollLeft / width);
+        const total = track.querySelectorAll('.pick__card-slide').length;
+        card.dataset.slideIndex = String(index);
+        if (counter) counter.textContent = (index + 1) + ' / ' + total;
+        if (index > 0) card.classList.add('is-swiped');
+      });
+    }, { passive: true });
+  });
+
+  syncCardSlides();
+  if (typeof carouselQuery.addEventListener === 'function') {
+    carouselQuery.addEventListener('change', syncCardSlides);
+  }
 
   if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
   if (lightboxPrev) lightboxPrev.addEventListener('click', () => navigate(-1));
@@ -1154,67 +1211,47 @@
     }, { passive: true });
   }
 
-  /* ---------- Gallery tabs: переключение Активная / Пассивная ---------- */
-  const galleryTabs = document.querySelectorAll('[data-gallery-tab]');
-  const galleryPanes = document.querySelectorAll('.gallery__pane');
-  if (galleryTabs.length && galleryPanes.length) {
-    const panesById = {};
-    galleryPanes.forEach((p) => { panesById[p.id.replace('gallery-pane-', '')] = p; });
+  /* ---------- Плитка «запас хода»: подсказка выплывает из плитки ----------
+     На мыши и с клавиатуры её показывают наведение и фокус (CSS),
+     на тач-экранах — нажатие. Клик мимо плитки и Escape закрывают подсказку. */
+  const rangeItem = document.querySelector('.hero__stat--range');
+  if (rangeItem) {
+    const rangeTip = rangeItem.querySelector('[data-range-tip]');
+    const hoverable = window.matchMedia('(hover: hover) and (pointer: fine)');
 
-    const activate = (id) => {
-      galleryTabs.forEach((t) => {
-        const on = t.dataset.galleryTab === id;
-        t.classList.toggle('is-active', on);
-        t.setAttribute('aria-selected', on ? 'true' : 'false');
-        t.tabIndex = on ? 0 : -1;
-      });
-      Object.entries(panesById).forEach(([k, p]) => { p.hidden = k !== id; });
+    const isOpen = () => (hoverable.matches
+      ? rangeItem.matches(':hover') || rangeItem.contains(document.activeElement)
+      : rangeItem.classList.contains('is-open'));
+
+    const syncAria = () => {
+      if (rangeTip) rangeTip.setAttribute('aria-expanded', isOpen() ? 'true' : 'false');
     };
 
-    galleryTabs.forEach((tab) => {
-      tab.addEventListener('click', () => activate(tab.dataset.galleryTab));
-      tab.addEventListener('keydown', (e) => {
-        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-        const list = Array.from(galleryTabs);
-        const i = list.indexOf(tab);
-        const next = e.key === 'ArrowLeft'
-          ? list[(i - 1 + list.length) % list.length]
-          : list[(i + 1) % list.length];
-        next.focus();
-        activate(next.dataset.galleryTab);
+    const setOpen = (open) => {
+      rangeItem.classList.toggle('is-open', open);
+      syncAria();
+    };
+
+    if (rangeTip) {
+      rangeTip.addEventListener('click', () => {
+        if (hoverable.matches) return;
+        setOpen(!rangeItem.classList.contains('is-open'));
       });
+    }
+
+    ['pointerenter', 'pointerleave', 'focusin', 'focusout'].forEach((type) => {
+      rangeItem.addEventListener(type, () => requestAnimationFrame(syncAria));
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!rangeItem.contains(e.target)) setOpen(false);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      if (rangeTip && document.activeElement === rangeTip) rangeTip.blur();
     });
   }
 
-  /* ---------- Gallery: «показать все кадры» ----------
-     48 кадров подряд превращают секцию в простыню — показываем первые
-     ряды, остальное открываем по кнопке. */
-
-  /* Склонение: 1 кадр / 2 кадра / 5 кадров. */
-  const pluralFrames = (n) => {
-    const m10 = n % 10;
-    const m100 = n % 100;
-    if (m10 === 1 && m100 !== 11) return 'кадр';
-    if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'кадра';
-    return 'кадров';
-  };
-
-  document.querySelectorAll('.gallery__pane').forEach((pane) => {
-    const grid = pane.querySelector('.gallery__grid');
-    const moreBtn = pane.querySelector('[data-gallery-more]');
-    if (!grid || !moreBtn) return;
-    const total = grid.querySelectorAll('.gallery__cell').length;
-    if (total <= 10) {
-      moreBtn.hidden = true;
-      return;
-    }
-    grid.classList.add('is-collapsed');
-    moreBtn.addEventListener('click', () => {
-      const collapsed = grid.classList.toggle('is-collapsed');
-      moreBtn.setAttribute('aria-expanded', String(!collapsed));
-      moreBtn.textContent = collapsed
-        ? `Показать все ${total} ${pluralFrames(total)}`
-        : 'Свернуть';
-    });
-  });
 })();
