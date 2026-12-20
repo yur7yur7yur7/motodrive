@@ -2,9 +2,11 @@
    Wheel Pilots — конфигурация приёма заявок
    --------------------------------------------------------------------------
    endpoint — адрес, который принимает POST с JSON-телом:
-     { form, name, phone, country, chair, consent, offer, page, ts }
-   и отвечает 2xx. Подойдёт любой приёмник: вебхук CRM, форма Telegram-бота
-   через свой сервер, Google Apps Script и т.п.
+     { form, name, phone, country, chair, consent, offer, hp, consentVersion, page, ts }
+   и отвечает 2xx. Готовый обработчик для Яндекс Клауд Функций лежит в worker/.
+
+   Пример заполнения:
+     endpoint: 'https://functions.yandexcloud.net/d4e6xxxxxxxx',
 
    Пока endpoint пустой, форма НЕ показывает «Заявка принята»: она честно
    сообщает, что заявка не отправлена, и даёт телефон для связи.
@@ -13,7 +15,7 @@
    неудачной.
    ========================================================================== */
 window.WP_CONFIG = {
-  endpoint: '',
+  endpoint: 'https://functions.yandexcloud.net/d4e38idupgrq7vai219e',
   timeout: 12000,
   phone: '+7 (981) 707-01-00',
   phoneHref: 'tel:+79815070100',

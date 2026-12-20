@@ -4722,3 +4722,80 @@ body.lightbox-open { overflow: hidden; }
   .vp__volume { display: none; }
   .vp__mute { margin-right: 0; }
 }
+
+/* ==========================================================================
+   Режим предзаказа
+   --------------------------------------------------------------------------
+   Полоса сразу под nav: документы на привод в оформлении, оплата не принимается.
+   ========================================================================== */
+.hero--preorder { padding-top: calc(var(--nav-h) + var(--space-5)); }
+
+.preorder-bar {
+  position: relative;
+  z-index: 2;
+  background: var(--bolt);
+  color: var(--ink-deep);
+  border-bottom: 1px solid rgba(14, 17, 22, 0.16);
+}
+.preorder-bar__inner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--gutter);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.preorder-bar__tag {
+  flex: 0 0 auto;
+  font-family: var(--font-m);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: var(--ink);
+  color: var(--bolt);
+  padding: 4px 8px;
+  border-radius: var(--radius-1);
+}
+.preorder-bar__text { margin: 0; }
+.preorder-bar__text b { font-family: var(--font-d); font-weight: 800; }
+
+/* Эквивалент цены в BYN под ценой комплекта в карточках вариантов */
+.pick__card-price-note {
+  margin: 0;
+  font-family: var(--font-b);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--mute);
+}
+
+/* Пояснение о предзаказе в блоке заказа — на всю ширину карточки комплекта */
+.order__preorder-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  background: color-mix(in srgb, var(--bolt) 14%, transparent);
+  border-left: 3px solid var(--bolt);
+  border-radius: var(--radius-1);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--mute-d);
+}
+.order__preorder-note b { color: var(--ink); font-family: var(--font-d); font-weight: 800; }
+
+@media (max-width: 600px) {
+  .preorder-bar__inner { flex-direction: column; gap: var(--space-2); font-size: 13px; }
+}
+
+/* Honeypot: скрытое поле для отсечения ботов. Человек его не видит и не заполняет. */
+.hp-field {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

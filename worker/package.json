@@ -1,0 +1,10 @@
+{
+  "name": "wheelpilots-lead",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Приёмник заявок Wheel Pilots для Яндекс Клауд Функций",
+  "main": "index.js",
+  "engines": {
+    "node": ">=20"
+  }
+}

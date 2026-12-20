@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Юридические страницы закрыты от индексации мета-тегом robots (noindex)
+Sitemap: https://wheelpilots.website.yandexcloud.net/sitemap.xml

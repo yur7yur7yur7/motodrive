@@ -504,14 +504,16 @@
         chair: (form.querySelector('input[name="chair"]:checked') || {}).value || 'active',
         consent: true,
         offer: true,
+        hp: (form.querySelector('input[name="hp"]') || {}).value || '',
+        consentVersion: form.dataset.consentVersion || '',
         page: window.location.href,
         ts: new Date().toISOString()
       };
 
       try {
         await sendLead(payload);
-        if (successTitle) successTitle.textContent = 'Заявка принята';
-        if (successText) successText.textContent = 'Менеджер свяжется с вами в течение 15 минут в рабочее время.';
+        if (successTitle) successTitle.textContent = 'Заявка на предзаказ принята';
+        if (successText) successText.textContent = 'Менеджер свяжется с вами в течение 15 минут в рабочее время и подтвердит запись в лист предзаказа. Оплата сейчас не требуется — мы сообщим, когда документы на привод будут готовы.';
         form.reset();
         clearFieldStates();
         form.dataset.state = 'success';
@@ -719,6 +721,8 @@
           chair: 'help',
           consent: true,
           offer: false,
+          hp: (compatForm.querySelector('input[name="hp"]') || {}).value || '',
+          consentVersion: compatForm.dataset.consentVersion || '',
           page: window.location.href,
           ts: new Date().toISOString()
         });
@@ -727,7 +731,7 @@
         updatePlaceholder(phoneInput);
         phoneInput.style.borderColor = '';
         if (compatConsentLabel) compatConsentLabel.classList.remove('consent--error');
-        setCompatStatus('Заявка отправлена — менеджер перезвонит и подскажет, подойдёт ли привод к вашей коляске.', 'success');
+        setCompatStatus('Заявка отправлена — менеджер перезвонит в течение 15 минут, подскажет, подойдёт ли привод к вашей коляске, и подтвердит цену.', 'success');
       } catch (err) {
         phoneInput.style.borderColor = '';
         setCompatStatus(leadErrorMessage(err), 'error');
