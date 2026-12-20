@@ -1796,6 +1796,9 @@ body.legal-page { background: var(--paper); color: var(--ink); }
   background: color-mix(in srgb, #4A76A8 16%, transparent);
   color: #3B628B;
 }
+/* Глиф ВК занимает только часть квадрата 24x24: в разметке он кадрирован по своим
+   границам, здесь — увеличен, чтобы значок читался внутри плашки. */
+.contact--vk .contact__icon svg { width: 30px; height: 30px; }
 .contact__body { display: grid; gap: 2px; min-width: 0; }
 .contact__label {
   font-family: var(--font-m);
