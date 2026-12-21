@@ -1784,6 +1784,36 @@ body.legal-page { background: var(--paper); color: var(--ink); }
   margin: 0 0 var(--space-4);
   max-width: 480px;
 }
+/* Фото аккумулятора заполняет пустое место левой колонки — только там, где блок
+   делится на два столбца (от 881px: компьютер, планшет, телефон в горизонтальной
+   ориентации). В одну колонку текст ложится прямо над памяткой, и фото не нужно. */
+.specs__safety-photo { display: none; }
+@media (min-width: 881px) {
+  /* Левая колонка тянется на всю высоту блока, а фото встаёт по центру
+     свободного места под текстом. Фон у снимка прозрачный — подложки нет. */
+  .specs__safety-text {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+  }
+  .specs__safety-photo {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    align-items: center;
+    justify-content: center;
+    margin: 20px 0 0;
+  }
+  .specs__safety-photo img {
+    display: block;
+    /* Ширина подбирается под высоту памятки: на узких двухколоночных экранах
+       фото не должно вырастать выше правой колонки. */
+    max-width: min(100%, clamp(200px, 24vw, 340px));
+    max-height: 100%;
+    width: auto;
+    height: auto;
+  }
+}
 .specs__safety-card {
   margin: 0;
   padding: 12px;
@@ -1807,10 +1837,13 @@ body.legal-page { background: var(--paper); color: var(--ink); }
 }
 @media (max-width: 880px) {
   .specs__safety { grid-template-columns: 1fr; padding: 24px; gap: 24px; }
+  /* Одна колонка: подсказка про «справа» тут неверна — памятка ложится под заголовком,
+     поэтому текст над картинкой убираем, остаётся только заголовок. */
+  .specs__safety-lead { display: none; }
+  .specs__safety-text h3 { margin-bottom: 0; }
 }
 @media (max-width: 600px) {
   .specs__safety { padding: 20px; margin-top: var(--space-6); }
-  .specs__safety-lead { font-size: 15px; }
   .specs__safety-card { padding: 10px; }
 }
 
@@ -2666,39 +2699,6 @@ body.lightbox-open { overflow: hidden; }
   box-shadow: 0 6px 18px rgba(79, 182, 226, 0.30);
 }
 
-/* Подпись кронштейна живёт в подвале карточки, а не поверх фото —
-   снимок привода остаётся полностью открытым. */
-.pick__card-callout {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 12px 7px 10px;
-  background: rgba(14, 17, 22, 0.78);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  font-family: var(--font-m);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--paper);
-  white-space: nowrap;
-}
-.pick__card-callout--alt {
-  border-color: color-mix(in srgb, var(--signal) 40%, var(--line));
-}
-.pick__card-callout-dot {
-  width: 7px; height: 7px;
-  border-radius: 50%;
-  background: var(--bolt);
-  box-shadow: 0 0 8px var(--bolt);
-  flex: none;
-}
-.pick__card-callout--alt .pick__card-callout-dot {
-  background: var(--signal);
-  box-shadow: 0 0 8px var(--signal);
-}
-
 /* Подсказка про фото: карточка целиком открывает лайтбокс с кадрами варианта. */
 .pick__card-photos {
   display: inline-flex;
@@ -2926,7 +2926,6 @@ body.lightbox-open { overflow: hidden; }
 @media (max-width: 420px) {
   .pick__card-name { font-size: 20px; }
   .pick__card-price b { font-size: 20px; }
-  .pick__card-callout { font-size: 10px; padding: 6px 10px; }
   .pick__card-num { width: 36px; height: 36px; font-size: 16px; top: 12px; left: 12px; }
 }
 
@@ -4042,7 +4041,6 @@ body.lightbox-open { overflow: hidden; }
   .ad-mark,
   .order__kit-price-hint,
   .lightbox__counter,
-  .pick__card-callout,
   .pick__card-photos,
   .scenario__fact,
   .vp__quality,
