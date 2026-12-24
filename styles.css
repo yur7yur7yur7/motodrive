@@ -2591,7 +2591,9 @@ body.lightbox-open { overflow: hidden; }
 /* === Photo stage === */
 .pick__card-photo {
   position: relative;
-  aspect-ratio: 4 / 3;
+  /* Пропорция плашки и внутренний отступ — общие для десктопа и мобильных:
+     привод не упирается в края кадра, вокруг него остаётся воздух. */
+  aspect-ratio: 16 / 10;
   background:
     radial-gradient(circle at 50% 60%, rgba(255, 255, 255, 0.05), transparent 70%),
     var(--ink);
@@ -2603,6 +2605,9 @@ body.lightbox-open { overflow: hidden; }
   inset: 0;
   width: 100%;
   height: 100%;
+  /* Привод упирается в верх и низ кадра — уменьшаем фото, чтобы он целиком
+     помещался внутри плашки. */
+  padding: 5%;
   object-fit: contain;
   object-position: center;
   z-index: 1;
@@ -2908,11 +2913,8 @@ body.lightbox-open { overflow: hidden; }
   .pick__sub { font-size: 15px; line-height: 1.55; }
   .pick__grid { grid-template-columns: 1fr; }
   /* Карточка на mobile — фото уходит в полноэкранный постер,
-     затем контент-блок. */
-  .pick__card-photo { aspect-ratio: 16 / 10; }
-  /* Привод упирается в верх и низ кадра — уменьшаем фото, чтобы он целиком
-     помещался внутри плашки. */
-  .pick__card-photo img { padding: 5%; }
+     затем контент-блок. Пропорция 16/10 и отступ 5% у картинки — общие
+     с десктопом, см. .pick__card-photo выше. */
   .pick__card-count { display: block; }
   .pick__card-swipe { display: inline-flex; }
   .pick__card.is-swiped .pick__card-swipe { opacity: 0; }
