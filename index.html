@@ -103,6 +103,16 @@
 
   <link rel="stylesheet" href="./fonts.css" />
   <link rel="stylesheet" href="./styles.css" />
+  <style>
+    /* Дублирует правила блока «Безопасность аккумулятора» из styles.css.
+       Сайт отдаётся без Cache-Control, и браузер может долго держать старую
+       таблицу стилей: с ней фото аккумулятора вылезает на телефоне под текстом.
+       Это правило едет вместе с HTML и срабатывает сразу. */
+    @media (max-width: 880px) {
+      .specs__safety-lead,
+      .specs__safety-photo { display: none; }
+    }
+  </style>
 </head>
 <body>
   <a href="#contacts" class="skip-link">Перейти к контактам</a>
